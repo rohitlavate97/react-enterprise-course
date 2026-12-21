@@ -1,7 +1,10 @@
 import type { AppConfig } from '@/config/env';
 import { DevLab } from '@/dev/DevLab';
-import { WelcomePage } from '@/features/welcome/WelcomePage';
+import { EmployeeDirectoryPage } from '@/features/employees/EmployeeDirectoryPage';
 import { EnvironmentBanner } from '@/shared/components/EnvironmentBanner';
+import { AppHeader } from '@/shared/layout/AppHeader';
+import { AppShell } from '@/shared/layout/AppShell';
+import { Sidebar } from '@/shared/layout/Sidebar';
 
 interface AppProps {
   config: AppConfig;
@@ -10,21 +13,21 @@ interface AppProps {
 export function App({ config }: AppProps) {
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:shadow"
+      >
+        Skip to main content
+      </a>
       <EnvironmentBanner environment={config.environment} />
 
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <span className="text-lg font-bold text-brand-700">{config.appName}</span>
-          <span className="text-sm text-slate-500">Employee Management</span>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
-        <WelcomePage config={config} />
-        {/* import.meta.env.DEV is replaced with `false` in production builds,
-            so DevLab and everything it imports is removed from the bundle. */}
+      <AppShell
+        header={<AppHeader appName={config.appName} userName="Rohit" userRole="HR Admin" />}
+        sidebar={<Sidebar activeHref="/employees" />}
+      >
+        <EmployeeDirectoryPage />
         {import.meta.env.DEV && <DevLab />}
-      </main>
+      </AppShell>
 
       <footer className="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-500">
         {config.appName} v{config.version}

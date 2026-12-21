@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { MonolithDirectory } from '@/dev/MonolithDirectory';
 import { RenderLab } from '@/dev/RenderLab';
 import { TickerLab } from '@/dev/TickerLab';
 
-type LabId = 'render' | 'ticker';
+type LabId = 'render' | 'ticker' | 'monolith';
 
 const LABS: { id: LabId; label: string }[] = [
   { id: 'render', label: 'Render lab' },
   { id: 'ticker', label: 'State placement lab' },
+  { id: 'monolith', label: 'Before extraction (Phase 02)' },
 ];
 
-/** Development-only experiments for Phase 01. Never shipped to production. */
+/** Development-only experiments. Never shipped to production. */
 export function DevLab() {
   const [active, setActive] = useState<LabId>('render');
 
@@ -40,7 +42,9 @@ export function DevLab() {
       </div>
 
       <div className="mt-4 rounded-md bg-white p-4" role="tabpanel">
-        {active === 'render' ? <RenderLab /> : <TickerLab />}
+        {active === 'render' && <RenderLab />}
+        {active === 'ticker' && <TickerLab />}
+        {active === 'monolith' && <MonolithDirectory />}
       </div>
     </section>
   );

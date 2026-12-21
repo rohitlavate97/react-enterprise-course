@@ -2,7 +2,7 @@
 
 Project 1 of the React Scratch-to-Enterprise course: an employee management system.
 
-Status: **Phase 01** – project scaffold (strict TypeScript, ESLint, Prettier, Tailwind CSS, typed configuration).
+Status: **Phase 02** – employee directory layout from static data, built from reusable components.
 
 ## Requirements
 
