@@ -1,63 +1,42 @@
-import { useState } from 'react';
 import { EmployeeDirectoryView } from '@/features/employees/components/EmployeeDirectoryView';
-import { DATA_AS_OF, EMPLOYEES } from '@/features/employees/data/employees.mock';
-import { applyDraft, createEmployee } from '@/features/employees/model/draft';
+import { DATA_AS_OF } from '@/features/employees/data/employees.mock';
+import { employeesUrl } from '@/features/employees/data/employeesApi';
+import { useEmployeeStore } from '@/features/employees/hooks/useEmployeeStore';
 import type { Employee } from '@/features/employees/model/employee';
-import type { EmployeeMutations } from '@/features/employees/model/mutations';
-import { fullName } from '@/shared/utils/format';
-
-const plural = (count: number) => `${count} ${count === 1 ? 'employee' : 'employees'}`;
+import { parseEmployees } from '@/features/employees/model/parseEmployees';
+import { useFetch } from '@/shared/hooks/useFetch';
 
 /**
- * Owns the employee list (lifted state) and every change to it. All updates
- * are immutable: each one produces a NEW array, so React sees the change and
- * every derived value (stats, new joiners, filtered rows) updates with it.
+ * Loads employees from the mock API, then hands them to a local store.
+ * Loading and error states come from useFetch; once loaded, edits live in a
+ * reducer until Phase 10 sends them to a real API.
  */
 export function EmployeeDirectoryPage() {
-  const [employees, setEmployees] = useState<readonly Employee[]>(EMPLOYEES);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { state, reload } = useFetch(employeesUrl(), parseEmployees);
 
-  const mutations: EmployeeMutations = {
-    onCreate(draft) {
-      // IDs are generated in event handlers, never during render (purity).
-      const employee = createEmployee(draft, employees, crypto.randomUUID());
-      setEmployees((previous) => [...previous, employee]);
-      setNotice(`Added ${fullName(employee)} (${employee.employeeCode}).`);
-    },
-    onUpdate(employeeId, draft) {
-      setEmployees((previous) =>
-        previous.map((employee) =>
-          employee.id === employeeId ? applyDraft(employee, draft) : employee,
-        ),
-      );
-      setNotice(`Saved changes to ${fullName(draft)}.`);
-    },
-    onDelete(employeeIds) {
-      const ids = new Set(employeeIds);
-      setEmployees((previous) => previous.filter((employee) => !ids.has(employee.id)));
-      setNotice(`Deleted ${plural(ids.size)}.`);
-    },
-    onMarkExited(employeeIds) {
-      const ids = new Set(employeeIds);
-      setEmployees((previous) =>
-        previous.map((employee) =>
-          ids.has(employee.id) ? { ...employee, status: 'EXITED' } : employee,
-        ),
-      );
-      setNotice(`Marked ${plural(ids.size)} as exited.`);
-    },
-  };
+  if (state.status !== 'success') {
+    return <EmployeeDirectoryView state={state} asOf={DATA_AS_OF} onRetry={reload} />;
+  }
+  // Mounted only once data exists, so its reducer can be initialised from it
+  // directly: no effect needed to copy fetched data into state.
+  return <LoadedEmployeeDirectory initialEmployees={state.data} />;
+}
+
+function LoadedEmployeeDirectory({ initialEmployees }: { initialEmployees: readonly Employee[] }) {
+  const { state, mutations } = useEmployeeStore(initialEmployees);
 
   return (
     <div className="space-y-4">
       {/* Always mounted so screen readers announce each new notice. */}
       <div role="status" aria-live="polite">
-        {notice !== null && (
-          <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p>
+        {state.notice !== null && (
+          <p className="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+            {state.notice}
+          </p>
         )}
       </div>
       <EmployeeDirectoryView
-        state={{ status: 'success', data: employees }}
+        state={{ status: 'success', data: state.employees }}
         asOf={DATA_AS_OF}
         mutations={mutations}
       />

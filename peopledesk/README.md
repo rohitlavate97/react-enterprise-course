@@ -2,7 +2,7 @@
 
 Project 1 of the React Scratch-to-Enterprise course: an employee management system.
 
-Status: **Phase 05** – add, edit, mark as exited and delete employees in local state, with validation and bulk actions.
+Status: **Phase 06** – loads employees from a mock API with loading, error and retry states; reducer-based store; custom hooks (fetch, debounce, localStorage, keyboard shortcut); config context.
 
 ## Requirements
 

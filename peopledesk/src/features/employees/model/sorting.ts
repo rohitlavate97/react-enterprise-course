@@ -15,6 +15,18 @@ export interface SortState {
 
 export const DEFAULT_SORT: SortState = { key: 'name', direction: 'asc' };
 
+const SORT_KEYS: readonly SortKey[] = ['name', 'department', 'dateOfJoining', 'status'];
+
+/** Runtime check for values read from outside the app (e.g. localStorage). */
+export function isSortState(value: unknown): value is SortState {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    SORT_KEYS.includes(candidate.key as SortKey) &&
+    (candidate.direction === 'asc' || candidate.direction === 'desc')
+  );
+}
+
 // Locale-aware, case-insensitive comparison: "asha" and "Asha" sort together.
 const collator = new Intl.Collator('en-IN', { sensitivity: 'base' });
 

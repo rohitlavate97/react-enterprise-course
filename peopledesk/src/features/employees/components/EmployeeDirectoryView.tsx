@@ -18,15 +18,16 @@ import type { EmployeeMutations } from '@/features/employees/model/mutations';
 import { countByStatus, isNewJoiner } from '@/features/employees/model/selectors';
 import {
   DEFAULT_SORT,
+  isSortState,
   nextSort,
   sortEmployees,
   type SortKey,
-  type SortState,
 } from '@/features/employees/model/sorting';
 import { Button } from '@/shared/components/Button';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { useLocalStorage } from '@/shared/hooks/useLocalStorage';
 import type { LoadState } from '@/shared/types/loadState';
 import { formatDate } from '@/shared/utils/format';
 
@@ -159,10 +160,13 @@ interface DirectoryContentProps {
   onEdit: ((employee: Employee) => void) | undefined;
 }
 
+const SORT_STORAGE_KEY = 'peopledesk:directory-sort';
+
 /** The success state. Owns filters, sort and selection for the table. */
 function DirectoryContent({ employees, asOf, mutations, onEdit }: DirectoryContentProps) {
   const [filters, setFilters] = useState<EmployeeFilters>(DEFAULT_FILTERS);
-  const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
+  // A user preference: remembered across visits and kept in sync across tabs.
+  const [sort, setSort] = useLocalStorage(SORT_STORAGE_KEY, DEFAULT_SORT, isSortState);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const selectAllRef = useRef<HTMLInputElement>(null);
 

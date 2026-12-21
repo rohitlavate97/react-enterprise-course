@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   DEPARTMENT_LABELS,
   type Department,
@@ -5,6 +6,8 @@ import {
 } from '@/features/employees/model/employee';
 import type { EmployeeFilters } from '@/features/employees/model/filtering';
 import { Button } from '@/shared/components/Button';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { useKeyboardShortcut } from '@/shared/hooks/useKeyboardShortcut';
 
 interface DirectoryToolbarProps {
   filters: EmployeeFilters;
@@ -45,6 +48,18 @@ export function DirectoryToolbar({
   canClear,
   onClear,
 }: DirectoryToolbarProps) {
+  const searchRef = useRef<HTMLInputElement>(null);
+  // "/" focuses the search box, as in GitHub, Gmail and many admin tools.
+  useKeyboardShortcut('/', () => {
+    searchRef.current?.focus();
+  });
+
+  // Screen readers hear the count once typing pauses, not on every keystroke.
+  const announcement = useDebouncedValue(
+    `${String(resultCount)} ${resultCount === 1 ? 'employee' : 'employees'} found`,
+    500,
+  );
+
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="flex min-w-64 flex-1 flex-col gap-1">
@@ -52,10 +67,11 @@ export function DirectoryToolbar({
           Search
         </label>
         <input
+          ref={searchRef}
           id="employee-search"
           type="search"
           className={FIELD}
-          placeholder="Name, e-mail, code or designation"
+          placeholder="Name, e-mail, code or designation  (press /)"
           value={filters.query}
           onChange={(event) => {
             onFiltersChange({ ...filters, query: event.target.value });
@@ -113,9 +129,12 @@ export function DirectoryToolbar({
         </Button>
       )}
 
-      {/* Announced politely whenever the number of results changes. */}
-      <p aria-live="polite" className="ml-auto self-center text-sm text-slate-500">
+      <p className="ml-auto self-center text-sm text-slate-500">
         Showing {resultCount} of {totalCount}
+      </p>
+      {/* Debounced live region: announced politely after the user stops typing. */}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
       </p>
     </div>
   );

@@ -1,13 +1,20 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { EMPLOYEES } from '@/features/employees/data/employees.mock';
 import { EmployeeDirectoryPage } from '@/features/employees/EmployeeDirectoryPage';
+import { mockFetch } from '@/test/mockFetch';
 
 /** Integration tests: the real page, its state, and every child it owns. */
 describe('EmployeeDirectoryPage – add, edit, delete', () => {
-  function setup() {
+  beforeEach(() => {
+    mockFetch({ body: EMPLOYEES });
+  });
+
+  async function setup() {
     const user = userEvent.setup();
     render(<EmployeeDirectoryPage />);
+    await screen.findByRole('table', { name: 'All employees' });
     const table = () => screen.getByRole('table', { name: 'All employees' });
     const stat = (label: string) =>
       screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
@@ -15,7 +22,7 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
   }
 
   it('adds an employee and updates every derived view', async () => {
-    const { user, table, stat } = setup();
+    const { user, table, stat } = await setup();
     expect(stat('Headcount')).toBe('7');
 
     await user.click(screen.getByRole('button', { name: 'Add employee' }));
@@ -37,7 +44,7 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
   });
 
   it('edits an employee in place', async () => {
-    const { user, table } = setup();
+    const { user, table } = await setup();
 
     await user.click(within(table()).getByRole('button', { name: 'Edit Asha Kulkarni' }));
     const designation = screen.getByRole('textbox', { name: 'Designation' });
@@ -50,7 +57,7 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
   });
 
   it('switching the edited employee starts a fresh draft', async () => {
-    const { user, table } = setup();
+    const { user, table } = await setup();
 
     await user.click(within(table()).getByRole('button', { name: 'Edit Asha Kulkarni' }));
     await user.type(screen.getByRole('textbox', { name: 'Designation' }), ' (draft)');
@@ -60,7 +67,7 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
   });
 
   it('marks selected employees as exited', async () => {
-    const { user, table, stat } = setup();
+    const { user, table, stat } = await setup();
 
     await user.click(within(table()).getByRole('checkbox', { name: 'Select Asha Kulkarni' }));
     await user.click(within(table()).getByRole('checkbox', { name: 'Select Meera Joshi' }));
@@ -72,7 +79,7 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
   });
 
   it('deletes selected employees after confirmation', async () => {
-    const { user, table } = setup();
+    const { user, table } = await setup();
 
     await user.click(within(table()).getByRole('checkbox', { name: 'Select Sanjay Rao' }));
     await user.click(screen.getByRole('button', { name: 'Delete…' }));
@@ -84,7 +91,7 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
   });
 
   it('closes the editor when the employee being edited is deleted', async () => {
-    const { user, table } = setup();
+    const { user, table } = await setup();
 
     await user.click(within(table()).getByRole('button', { name: 'Edit Sanjay Rao' }));
     expect(screen.getByRole('form', { name: 'Edit Sanjay Rao' })).toBeInTheDocument();
