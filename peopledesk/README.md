@@ -2,7 +2,7 @@
 
 Project 1 of the React Scratch-to-Enterprise course: an employee management system.
 
-Status: **Phase 03** – reusable Button, Badge and Card; bulk selection with callback props; Vitest + React Testing Library.
+Status: **Phase 04** – search, filters and sorting; loading, empty, no-results and error states.
 
 ## Requirements
 

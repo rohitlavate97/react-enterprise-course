@@ -1,14 +1,18 @@
 import { useState } from 'react';
+import { KeysLab } from '@/dev/KeysLab';
+import { LoadStateLab } from '@/dev/LoadStateLab';
 import { MonolithDirectory } from '@/dev/MonolithDirectory';
 import { RenderLab } from '@/dev/RenderLab';
 import { TickerLab } from '@/dev/TickerLab';
 
-type LabId = 'render' | 'ticker' | 'monolith';
+type LabId = 'render' | 'ticker' | 'monolith' | 'keys' | 'states';
 
 const LABS: { id: LabId; label: string }[] = [
   { id: 'render', label: 'Render lab' },
   { id: 'ticker', label: 'State placement lab' },
   { id: 'monolith', label: 'Before extraction (Phase 02)' },
+  { id: 'keys', label: 'Keys lab (Phase 04)' },
+  { id: 'states', label: 'Load states (Phase 04)' },
 ];
 
 /** Development-only experiments. Never shipped to production. */
@@ -45,6 +49,8 @@ export function DevLab() {
         {active === 'render' && <RenderLab />}
         {active === 'ticker' && <TickerLab />}
         {active === 'monolith' && <MonolithDirectory />}
+        {active === 'keys' && <KeysLab />}
+        {active === 'states' && <LoadStateLab />}
       </div>
     </section>
   );

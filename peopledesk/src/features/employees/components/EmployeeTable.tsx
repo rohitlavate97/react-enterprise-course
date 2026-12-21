@@ -1,6 +1,8 @@
 import type { Ref } from 'react';
 import { EmployeeRow } from '@/features/employees/components/EmployeeRow';
+import { SortableHeader } from '@/features/employees/components/SortableHeader';
 import type { Employee } from '@/features/employees/model/employee';
+import type { SortKey, SortState } from '@/features/employees/model/sorting';
 import { assignRef } from '@/shared/utils/refs';
 
 interface EmployeeTableProps {
@@ -12,9 +14,20 @@ interface EmployeeTableProps {
   onToggleSelectAll: (selectAll: boolean) => void;
   /** Lets the parent move keyboard focus to the "select all" checkbox. */
   selectAllRef?: Ref<HTMLInputElement>;
+  sort: SortState;
+  onSort: (key: SortKey) => void;
 }
 
-const HEADERS = ['Employee', 'Code', 'Department', 'Designation', 'Type', 'Joined', 'Status'];
+/** Column definitions as data. A column with a sortKey gets a sortable header. */
+const COLUMNS: { label: string; sortKey?: SortKey }[] = [
+  { label: 'Employee', sortKey: 'name' },
+  { label: 'Code' },
+  { label: 'Department', sortKey: 'department' },
+  { label: 'Designation' },
+  { label: 'Type' },
+  { label: 'Joined', sortKey: 'dateOfJoining' },
+  { label: 'Status', sortKey: 'status' },
+];
 
 export function EmployeeTable({
   employees,
@@ -23,6 +36,8 @@ export function EmployeeTable({
   onToggleSelect,
   onToggleSelectAll,
   selectAllRef,
+  sort,
+  onSort,
 }: EmployeeTableProps) {
   const selectedCount = employees.filter((employee) => selectedIds.has(employee.id)).length;
   const allSelected = employees.length > 0 && selectedCount === employees.length;
@@ -54,15 +69,25 @@ export function EmployeeTable({
                 }}
               />
             </th>
-            {HEADERS.map((header) => (
-              <th
-                key={header}
-                scope="col"
-                className="px-4 py-3 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase"
-              >
-                {header}
-              </th>
-            ))}
+            {COLUMNS.map((column) =>
+              column.sortKey ? (
+                <SortableHeader
+                  key={column.label}
+                  label={column.label}
+                  sortKey={column.sortKey}
+                  sort={sort}
+                  onSort={onSort}
+                />
+              ) : (
+                <th
+                  key={column.label}
+                  scope="col"
+                  className="px-4 py-3 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase"
+                >
+                  {column.label}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

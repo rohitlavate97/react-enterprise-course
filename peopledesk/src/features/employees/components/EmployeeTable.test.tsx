@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EmployeeTable } from '@/features/employees/components/EmployeeTable';
+import { DEFAULT_SORT, type SortState } from '@/features/employees/model/sorting';
 import { buildEmployee } from '@/test/factories';
 
 const employees = [
@@ -9,9 +10,10 @@ const employees = [
   buildEmployee({ id: 'b', firstName: 'Rahul', lastName: 'Deshpande' }),
 ];
 
-function renderTable(selectedIds: ReadonlySet<string>) {
+function renderTable(selectedIds: ReadonlySet<string>, sort: SortState = DEFAULT_SORT) {
   const onToggleSelect = vi.fn();
   const onToggleSelectAll = vi.fn();
+  const onSort = vi.fn();
   render(
     <EmployeeTable
       employees={employees}
@@ -19,9 +21,11 @@ function renderTable(selectedIds: ReadonlySet<string>) {
       selectedIds={selectedIds}
       onToggleSelect={onToggleSelect}
       onToggleSelectAll={onToggleSelectAll}
+      sort={sort}
+      onSort={onSort}
     />,
   );
-  return { onToggleSelect, onToggleSelectAll };
+  return { onToggleSelect, onToggleSelectAll, onSort };
 }
 
 describe('EmployeeTable', () => {
@@ -65,5 +69,32 @@ describe('EmployeeTable', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Rahul Deshpande' }));
 
     expect(onToggleSelect).toHaveBeenCalledWith('b');
+  });
+
+  it('marks the sorted column with aria-sort and leaves the others unsorted', () => {
+    renderTable(new Set(), { key: 'dateOfJoining', direction: 'desc' });
+    expect(screen.getByRole('columnheader', { name: 'Joined' })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Employee' })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    );
+  });
+
+  it('asks the parent to sort when a sortable header is activated', async () => {
+    const user = userEvent.setup();
+    const { onSort } = renderTable(new Set());
+
+    await user.click(screen.getByRole('button', { name: 'Department' }));
+
+    expect(onSort).toHaveBeenCalledWith('department');
+  });
+
+  it('renders non-sortable columns as plain headers', () => {
+    renderTable(new Set());
+    expect(screen.queryByRole('button', { name: 'Designation' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Designation' })).toBeInTheDocument();
   });
 });
