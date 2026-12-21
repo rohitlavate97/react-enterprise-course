@@ -16,6 +16,7 @@ interface EmployeeTableProps {
   selectAllRef?: Ref<HTMLInputElement>;
   sort: SortState;
   onSort: (key: SortKey) => void;
+  onEdit?: (employee: Employee) => void;
 }
 
 /** Column definitions as data. A column with a sortKey gets a sortable header. */
@@ -38,6 +39,7 @@ export function EmployeeTable({
   selectAllRef,
   sort,
   onSort,
+  onEdit,
 }: EmployeeTableProps) {
   const selectedCount = employees.filter((employee) => selectedIds.has(employee.id)).length;
   const allSelected = employees.length > 0 && selectedCount === employees.length;
@@ -88,6 +90,11 @@ export function EmployeeTable({
                 </th>
               ),
             )}
+            {onEdit && (
+              <th scope="col" className="px-4 py-3">
+                <span className="sr-only">Actions</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -97,6 +104,7 @@ export function EmployeeTable({
               employee={employee}
               isSelected={selectedIds.has(employee.id)}
               onToggleSelect={onToggleSelect}
+              onEdit={onEdit}
             />
           ))}
         </tbody>

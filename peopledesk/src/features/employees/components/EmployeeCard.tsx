@@ -23,12 +23,16 @@ export function EmployeeCard({ employee }: EmployeeCardProps) {
           </dd>
           <dt className="text-slate-500">Phone</dt>
           <dd>
-            <a
-              className="text-brand-700 hover:underline"
-              href={`tel:${employee.phone.replace(/\s/g, '')}`}
-            >
-              {employee.phone}
-            </a>
+            {employee.phone !== '' ? (
+              <a
+                className="text-brand-700 hover:underline"
+                href={`tel:${employee.phone.replace(/\s/g, '')}`}
+              >
+                {employee.phone}
+              </a>
+            ) : (
+              <span className="text-slate-400">Not provided</span>
+            )}
           </dd>
         </dl>
       }

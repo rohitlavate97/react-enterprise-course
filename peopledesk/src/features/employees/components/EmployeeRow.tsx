@@ -5,6 +5,7 @@ import {
   EMPLOYMENT_TYPE_LABELS,
   type Employee,
 } from '@/features/employees/model/employee';
+import { Button } from '@/shared/components/Button';
 import { formatDate, fullName } from '@/shared/utils/format';
 
 export interface EmployeeRowProps {
@@ -12,9 +13,11 @@ export interface EmployeeRowProps {
   isSelected: boolean;
   /** Called with the employee's id when the row's checkbox is toggled. */
   onToggleSelect: (employeeId: string) => void;
+  /** When provided, an Edit button is shown in an actions column. */
+  onEdit?: (employee: Employee) => void;
 }
 
-export function EmployeeRow({ employee, isSelected, onToggleSelect }: EmployeeRowProps) {
+export function EmployeeRow({ employee, isSelected, onToggleSelect, onEdit }: EmployeeRowProps) {
   return (
     <tr className={isSelected ? 'bg-brand-50' : 'hover:bg-slate-50'}>
       <td className="w-10 px-4 py-3">
@@ -43,6 +46,20 @@ export function EmployeeRow({ employee, isSelected, onToggleSelect }: EmployeeRo
       <td className="px-4 py-3">
         <StatusBadge status={employee.status} />
       </td>
+      {onEdit && (
+        <td className="px-4 py-3 text-right">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Edit ${fullName(employee)}`}
+            onClick={() => {
+              onEdit(employee);
+            }}
+          >
+            Edit
+          </Button>
+        </td>
+      )}
     </tr>
   );
 }

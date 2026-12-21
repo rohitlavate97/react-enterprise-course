@@ -2,7 +2,7 @@
 
 Project 1 of the React Scratch-to-Enterprise course: an employee management system.
 
-Status: **Phase 04** – search, filters and sorting; loading, empty, no-results and error states.
+Status: **Phase 05** – add, edit, mark as exited and delete employees in local state, with validation and bulk actions.
 
 ## Requirements
 

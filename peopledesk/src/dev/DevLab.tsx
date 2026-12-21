@@ -3,9 +3,10 @@ import { KeysLab } from '@/dev/KeysLab';
 import { LoadStateLab } from '@/dev/LoadStateLab';
 import { MonolithDirectory } from '@/dev/MonolithDirectory';
 import { RenderLab } from '@/dev/RenderLab';
+import { SnapshotLab } from '@/dev/SnapshotLab';
 import { TickerLab } from '@/dev/TickerLab';
 
-type LabId = 'render' | 'ticker' | 'monolith' | 'keys' | 'states';
+type LabId = 'render' | 'ticker' | 'monolith' | 'keys' | 'states' | 'snapshot';
 
 const LABS: { id: LabId; label: string }[] = [
   { id: 'render', label: 'Render lab' },
@@ -13,6 +14,7 @@ const LABS: { id: LabId; label: string }[] = [
   { id: 'monolith', label: 'Before extraction (Phase 02)' },
   { id: 'keys', label: 'Keys lab (Phase 04)' },
   { id: 'states', label: 'Load states (Phase 04)' },
+  { id: 'snapshot', label: 'State snapshots (Phase 05)' },
 ];
 
 /** Development-only experiments. Never shipped to production. */
@@ -51,6 +53,7 @@ export function DevLab() {
         {active === 'monolith' && <MonolithDirectory />}
         {active === 'keys' && <KeysLab />}
         {active === 'states' && <LoadStateLab />}
+        {active === 'snapshot' && <SnapshotLab />}
       </div>
     </section>
   );

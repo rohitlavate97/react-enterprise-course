@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { DirectoryToolbar } from '@/features/employees/components/DirectoryToolbar';
 import { EmployeeCard } from '@/features/employees/components/EmployeeCard';
+import { EmployeeEditor, type EditorMode } from '@/features/employees/components/EmployeeEditor';
 import { EmployeeStats } from '@/features/employees/components/EmployeeStats';
 import { EmployeeTable } from '@/features/employees/components/EmployeeTable';
 import { EmployeeTableSkeleton } from '@/features/employees/components/EmployeeTableSkeleton';
 import { SelectionBar } from '@/features/employees/components/SelectionBar';
+import type { EmployeeDraft } from '@/features/employees/model/draft';
 import type { Employee } from '@/features/employees/model/employee';
 import {
   DEFAULT_FILTERS,
@@ -12,6 +14,7 @@ import {
   hasActiveFilters,
   type EmployeeFilters,
 } from '@/features/employees/model/filtering';
+import type { EmployeeMutations } from '@/features/employees/model/mutations';
 import { countByStatus, isNewJoiner } from '@/features/employees/model/selectors';
 import {
   DEFAULT_SORT,
@@ -31,27 +34,73 @@ interface EmployeeDirectoryViewProps {
   state: LoadState<readonly Employee[]>;
   asOf: string;
   onRetry?: () => void;
+  /** When omitted, the directory is read-only (no add, edit or bulk actions). */
+  mutations?: EmployeeMutations;
 }
 
 /**
  * Renders the directory for every load state. It does not know where the
- * data comes from: the page passes static data today, a mock API in Phase 06,
- * TanStack Query in Phase 10, and this component does not change.
+ * data comes from or how changes are stored: both arrive as props.
  */
-export function EmployeeDirectoryView({ state, asOf, onRetry }: EmployeeDirectoryViewProps) {
+export function EmployeeDirectoryView({
+  state,
+  asOf,
+  onRetry,
+  mutations,
+}: EmployeeDirectoryViewProps) {
+  // Hooks first, before any early return (Rules of Hooks, Phase 06).
+  const [editing, setEditing] = useState<EditorMode | null>(null);
+
+  const employees = state.status === 'success' ? state.data : [];
+  // Derived guard: if the employee being edited no longer exists (deleted),
+  // treat the editor as closed. No effect needed to "sync" the two.
+  const editorMode =
+    editing?.kind === 'edit' && !employees.some((e) => e.id === editing.employee.id)
+      ? null
+      : editing;
+
+  function handleSave(draft: EmployeeDraft) {
+    if (!mutations || !editorMode) return;
+    if (editorMode.kind === 'add') {
+      mutations.onCreate(draft);
+    } else {
+      mutations.onUpdate(editorMode.employee.id, draft);
+    }
+    setEditing(null);
+  }
+
   const header = (
     <PageHeader
       title="Employees"
       description={`Directory as of ${formatDate(asOf)}`}
       actions={
-        <Button disabled title="Available from Phase 05">
-          Add employee
-        </Button>
+        mutations && (
+          <Button
+            disabled={state.status !== 'success'}
+            onClick={() => {
+              setEditing({ kind: 'add' });
+            }}
+          >
+            Add employee
+          </Button>
+        )
       }
     />
   );
 
-  // Early returns: one branch per state keeps each case simple to read.
+  const editor = mutations && editorMode && (
+    <EmployeeEditor
+      // A new key per target: switching from Asha to Rahul starts a fresh draft (Phase 04).
+      key={editorMode.kind === 'edit' ? editorMode.employee.id : 'new'}
+      mode={editorMode}
+      today={asOf}
+      onSave={handleSave}
+      onCancel={() => {
+        setEditing(null);
+      }}
+    />
+  );
+
   if (state.status === 'loading') {
     return (
       <div className="space-y-8">
@@ -74,10 +123,12 @@ export function EmployeeDirectoryView({ state, asOf, onRetry }: EmployeeDirector
     return (
       <div className="space-y-8">
         {header}
-        <EmptyState
-          title="No employees yet"
-          description="Add your first employee to start building the directory."
-        />
+        {editor ?? (
+          <EmptyState
+            title="No employees yet"
+            description="Add your first employee to start building the directory."
+          />
+        )}
       </div>
     );
   }
@@ -85,7 +136,18 @@ export function EmployeeDirectoryView({ state, asOf, onRetry }: EmployeeDirector
   return (
     <div className="space-y-8">
       {header}
-      <DirectoryContent employees={state.data} asOf={asOf} />
+      {editor}
+      <DirectoryContent
+        employees={state.data}
+        asOf={asOf}
+        mutations={mutations}
+        onEdit={
+          mutations &&
+          ((employee: Employee) => {
+            setEditing({ kind: 'edit', employee });
+          })
+        }
+      />
     </div>
   );
 }
@@ -93,10 +155,12 @@ export function EmployeeDirectoryView({ state, asOf, onRetry }: EmployeeDirector
 interface DirectoryContentProps {
   employees: readonly Employee[];
   asOf: string;
+  mutations: EmployeeMutations | undefined;
+  onEdit: ((employee: Employee) => void) | undefined;
 }
 
 /** The success state. Owns filters, sort and selection for the table. */
-function DirectoryContent({ employees, asOf }: DirectoryContentProps) {
+function DirectoryContent({ employees, asOf, mutations, onEdit }: DirectoryContentProps) {
   const [filters, setFilters] = useState<EmployeeFilters>(DEFAULT_FILTERS);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -117,9 +181,8 @@ function DirectoryContent({ employees, asOf }: DirectoryContentProps) {
 
   function handleFiltersChange(next: EmployeeFilters) {
     setFilters(next);
-    // Business rule: changing filters clears the selection, so a bulk action
-    // can never apply to rows the user can no longer see. Done here, in the
-    // event handler, not in an effect that watches `filters`.
+    // Changing filters clears the selection, so a bulk action can never apply
+    // to rows the user can no longer see. Done in the handler, not an effect.
     setSelectedIds(new Set());
   }
 
@@ -152,6 +215,16 @@ function DirectoryContent({ employees, asOf }: DirectoryContentProps) {
   function handleClearSelection() {
     setSelectedIds(new Set());
     selectAllRef.current?.focus();
+  }
+
+  function handleMarkExited() {
+    mutations?.onMarkExited([...selectedIds]);
+    setSelectedIds(new Set());
+  }
+
+  function handleDelete() {
+    mutations?.onDelete([...selectedIds]);
+    setSelectedIds(new Set());
   }
 
   return (
@@ -187,7 +260,12 @@ function DirectoryContent({ employees, asOf }: DirectoryContentProps) {
           onClear={handleClearFilters}
         />
 
-        <SelectionBar selectedCount={selectedIds.size} onClearSelection={handleClearSelection} />
+        <SelectionBar
+          selectedCount={selectedIds.size}
+          onClearSelection={handleClearSelection}
+          onMarkExited={mutations && handleMarkExited}
+          onDelete={mutations && handleDelete}
+        />
 
         {visibleEmployees.length > 0 ? (
           <EmployeeTable
@@ -199,6 +277,7 @@ function DirectoryContent({ employees, asOf }: DirectoryContentProps) {
             selectAllRef={selectAllRef}
             sort={sort}
             onSort={handleSort}
+            onEdit={onEdit}
           />
         ) : (
           <EmptyState
