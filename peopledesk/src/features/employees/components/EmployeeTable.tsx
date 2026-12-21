@@ -1,27 +1,59 @@
-import { StatusBadge } from '@/features/employees/components/StatusBadge';
-import {
-  DEPARTMENT_LABELS,
-  EMPLOYMENT_TYPE_LABELS,
-  type Employee,
-} from '@/features/employees/model/employee';
-import { Avatar } from '@/shared/components/Avatar';
-import { formatDate, fullName } from '@/shared/utils/format';
+import type { Ref } from 'react';
+import { EmployeeRow } from '@/features/employees/components/EmployeeRow';
+import type { Employee } from '@/features/employees/model/employee';
+import { assignRef } from '@/shared/utils/refs';
 
 interface EmployeeTableProps {
   employees: readonly Employee[];
   caption: string;
+  selectedIds: ReadonlySet<string>;
+  onToggleSelect: (employeeId: string) => void;
+  /** true = select every visible employee, false = clear the selection */
+  onToggleSelectAll: (selectAll: boolean) => void;
+  /** Lets the parent move keyboard focus to the "select all" checkbox. */
+  selectAllRef?: Ref<HTMLInputElement>;
 }
 
 const HEADERS = ['Employee', 'Code', 'Department', 'Designation', 'Type', 'Joined', 'Status'];
 
-export function EmployeeTable({ employees, caption }: EmployeeTableProps) {
+export function EmployeeTable({
+  employees,
+  caption,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
+  selectAllRef,
+}: EmployeeTableProps) {
+  const selectedCount = employees.filter((employee) => selectedIds.has(employee.id)).length;
+  const allSelected = employees.length > 0 && selectedCount === employees.length;
+  const someSelected = selectedCount > 0 && !allSelected;
+
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
-        {/* The caption names the table for screen readers; visually hidden. */}
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50">
           <tr>
+            <th scope="col" className="w-10 px-4 py-3">
+              <input
+                type="checkbox"
+                className="size-4 accent-brand-600"
+                checked={allSelected}
+                onChange={(event) => {
+                  onToggleSelectAll(event.target.checked);
+                }}
+                aria-label="Select all employees"
+                // `indeterminate` is a DOM property with no HTML attribute,
+                // so it is set through a callback ref, which also forwards
+                // the node to the parent's ref.
+                ref={(input) => {
+                  if (input) {
+                    input.indeterminate = someSelected;
+                  }
+                  assignRef(selectAllRef, input);
+                }}
+              />
+            </th>
             {HEADERS.map((header) => (
               <th
                 key={header}
@@ -34,41 +66,14 @@ export function EmployeeTable({ employees, caption }: EmployeeTableProps) {
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {/* `key` tells React which row is which across renders (Phase 04). */}
-          {employees.map((employee) => {
-            const name = fullName(employee);
-            return (
-              <tr key={employee.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={name} size="sm" />
-                    <div className="min-w-0">
-                      <p className="font-medium text-slate-900">{name}</p>
-                      <p className="truncate text-xs text-slate-500">{employee.email}</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3 font-mono text-xs text-slate-700">
-                  {employee.employeeCode}
-                </td>
-                <td className="px-4 py-3 text-slate-700">
-                  {DEPARTMENT_LABELS[employee.department]}
-                </td>
-                <td className="px-4 py-3 text-slate-700">{employee.designation}</td>
-                <td className="px-4 py-3 text-slate-700">
-                  {EMPLOYMENT_TYPE_LABELS[employee.employmentType]}
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap text-slate-700">
-                  <time dateTime={employee.dateOfJoining}>
-                    {formatDate(employee.dateOfJoining)}
-                  </time>
-                </td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={employee.status} />
-                </td>
-              </tr>
-            );
-          })}
+          {employees.map((employee) => (
+            <EmployeeRow
+              key={employee.id}
+              employee={employee}
+              isSelected={selectedIds.has(employee.id)}
+              onToggleSelect={onToggleSelect}
+            />
+          ))}
         </tbody>
       </table>
     </div>

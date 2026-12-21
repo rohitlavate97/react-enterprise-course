@@ -1,7 +1,8 @@
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+// vitest/config re-exports Vite's defineConfig and adds types for the `test` key.
+import { defineConfig } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
 
 // https://vite.dev/config/
@@ -29,5 +30,19 @@ export default defineConfig({
     // Source maps are generated but not referenced from the bundle.
     // In Phase 19 they are uploaded to Sentry and kept off the public server.
     sourcemap: 'hidden',
+  },
+
+  // Vitest reuses this file, so tests see the same plugins and aliases as the app.
+  test: {
+    environment: 'jsdom', // a simulated browser DOM in Node
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    restoreMocks: true, // undo vi.fn()/vi.spyOn() between tests
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/dev/**', 'src/main.tsx'],
+      reporter: ['text', 'html'],
+    },
   },
 });

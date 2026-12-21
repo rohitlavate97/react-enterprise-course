@@ -2,7 +2,7 @@
 
 Project 1 of the React Scratch-to-Enterprise course: an employee management system.
 
-Status: **Phase 02** – employee directory layout from static data, built from reusable components.
+Status: **Phase 03** – reusable Button, Badge and Card; bulk selection with callback props; Vitest + React Testing Library.
 
 ## Requirements
 
