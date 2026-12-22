@@ -1,15 +1,13 @@
-import type { Role, User } from '@/features/users/user';
+import type { components } from '@/api/schema';
+import type { CurrentUser } from '@/features/users/user';
 
-export type Permission =
-  'users:view' | 'users:suspend' | 'roles:view' | 'audit:view' | 'settings:edit';
+export type Permission = components['schemas']['Permission'];
 
-/** What each role may do. The server enforces the same table (Phase 10). */
-export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  ADMIN: ['users:view', 'users:suspend', 'roles:view', 'audit:view', 'settings:edit'],
-  OPERATOR: ['users:view', 'users:suspend', 'audit:view'],
-  VIEWER: ['users:view'],
-};
-
-export function hasPermission(user: User, permission: Permission): boolean {
-  return ROLE_PERMISSIONS[user.role].includes(permission);
+/**
+ * The server decides what a user may do and says so in /auth/me. The UI only
+ * reads that list (no role table is copied into the front end), and every
+ * endpoint checks again on the server.
+ */
+export function hasPermission(user: CurrentUser, permission: Permission): boolean {
+  return user.permissions.includes(permission);
 }

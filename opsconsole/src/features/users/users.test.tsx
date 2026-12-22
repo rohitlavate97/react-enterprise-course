@@ -1,93 +1,109 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { http as mockHttp } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { problem } from '@/mocks/handlers';
+import { SEED } from '@/mocks/data';
+import { server } from '@/mocks/node';
 import { renderApp } from '@/test/renderApp';
 
+/** Names in the table body (the header row has sort links too). */
 function rowNames() {
-  const table = screen.getByRole('table', { name: 'Users' });
-  return within(table)
+  const [, body] = within(screen.getByRole('table', { name: 'Users' })).getAllByRole('rowgroup');
+  if (!body) throw new Error('table body not found');
+  return within(body)
     .getAllByRole('link')
     .map((link) => link.textContent);
 }
 
-describe('users list', () => {
-  it('keeps filters in the URL, and the back button restores them', async () => {
-    const { user, location, router } = renderApp('/users', { as: 'admin' });
-    await screen.findByRole('table', { name: 'Users' });
-    expect(rowNames()).toHaveLength(5);
+describe('users list: server-side pagination, sorting, filtering and search', () => {
+  it('pages through 23 users, 10 at a time', async () => {
+    const { user, location } = await renderApp('/users', { as: 'admin' });
+    expect(await screen.findByText('Showing 1–10 of 23 users')).toBeInTheDocument();
+    expect(rowNames()[0]).toBe('Aditya Kulkarni'); // sorted by name
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'OPERATOR');
+    await user.click(screen.getByRole('link', { name: 'Page 3' }));
 
-    await waitFor(() => {
-      expect(location()).toBe('/users?q=&role=OPERATOR&status=');
-    });
-    await waitFor(() => {
-      expect(rowNames()).toEqual(['Arjun Mehta', 'Sneha Patil']);
-    });
-    expect(screen.getByRole('status')).toHaveTextContent('2 users');
-
-    await router.navigate(-1);
-
-    await waitFor(() => {
-      expect(rowNames()).toHaveLength(5);
-    });
-    expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('');
+    expect(await screen.findByText('Showing 21–23 of 23 users')).toBeInTheDocument();
+    expect(location()).toBe('/users?page=3');
+    expect(screen.getByRole('link', { name: 'Page 3' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('searches by name or e-mail and links to the detail page', async () => {
-    const { user, location } = renderApp('/users', { as: 'viewer' });
+  it('sorts by clicking a column header, exposed with aria-sort', async () => {
+    const { user, location } = await renderApp('/users?page=2', { as: 'admin' });
+    await screen.findByText('Showing 11–20 of 23 users');
+    const nameHeader = screen.getByRole('columnheader', { name: /Name/ });
+    expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
+
+    await user.click(within(nameHeader).getByRole('link'));
+
+    await waitFor(() => {
+      expect(location()).toBe('/users?sort=fullName%2Cdesc'); // back to page 1
+    });
+    await waitFor(() => {
+      expect(rowNames()[0]).toBe('Yash Patil');
+    });
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+  });
+
+  it('filters by role and status, keeping the sort', async () => {
+    const { user, location } = await renderApp('/users?sort=lastActiveAt,desc', { as: 'admin' });
+    await screen.findByText('Showing 1–10 of 23 users');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'OPERATOR');
+    await waitFor(() => {
+      expect(location()).toBe('/users?sort=lastActiveAt%2Cdesc&q=&role=OPERATOR&status=');
+    });
+    expect(await screen.findByText(/of 8 users$/)).toBeInTheDocument();
+  });
+
+  it('searches after the user stops typing (debounced)', async () => {
+    const { user, location } = await renderApp('/users', { as: 'viewer' });
     await user.type(await screen.findByRole('searchbox', { name: 'Search' }), 'sneha');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(rowNames()).toEqual(['Sneha Patil']);
     });
-    await user.click(screen.getByRole('link', { name: 'Sneha Patil' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Sneha Patil' }),
-    ).toBeInTheDocument();
-    expect(location()).toBe('/users/u-03');
-  });
-
-  it('shows a 404 for an unknown user id', async () => {
-    renderApp('/users/u-99', { as: 'admin' });
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(location()).toBe('/users?q=sneha&role=&status=');
   });
 });
 
-describe('user detail', () => {
-  it('suspends a user through a fetcher and updates every view of the data', async () => {
-    const { user } = renderApp('/users/u-02', { as: 'admin' });
+describe('user detail: optimistic mutation', () => {
+  it('shows the new status immediately and updates the audit log', async () => {
+    const { user } = await renderApp(`/users/${SEED.arjun}`, { as: 'admin' });
     await user.click(await screen.findByRole('button', { name: 'Suspend user' }));
-    const dialog = screen.getByRole('dialog', { name: 'Suspend Arjun Mehta?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Suspend user' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend user' }),
+    );
 
     expect(await screen.findByText('Arjun Mehta is now suspended.')).toBeInTheDocument();
     expect(screen.getByText('Suspended')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Reactivate user' })).toBeInTheDocument();
-
-    // The audit log was invalidated, so it shows the new event.
     await user.click(screen.getByRole('link', { name: 'Audit log' }));
-    const audit = await screen.findByRole('table', { name: 'Audit log' });
-    expect(within(audit).getByText('Suspended Arjun Mehta')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'Suspended Arjun Mehta' })).toBeInTheDocument();
   });
 
-  it('hides the action from viewers, and the action refuses them anyway', async () => {
-    const { router } = renderApp('/users/u-02', { as: 'viewer' });
+  it('rolls back and explains when the server refuses', async () => {
+    const { user } = await renderApp(`/users/${SEED.arjun}`, { as: 'admin' });
+    server.use(
+      mockHttp.patch('/api/v1/users/:id', () =>
+        problem(409, 'Conflict', 'User has open approvals.'),
+      ),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Suspend user' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend user' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /User has open approvals\. \(reference [\w-]{16}\)/,
+    );
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suspend user' })).toBeInTheDocument();
+  });
+
+  it('offers no action to viewers', async () => {
+    await renderApp(`/users/${SEED.arjun}`, { as: 'viewer' });
     await screen.findByRole('heading', { level: 1, name: 'Arjun Mehta' });
-    expect(screen.queryByRole('button', { name: 'Suspend user' })).not.toBeInTheDocument();
-
-    // A crafted request, as if sent without the UI.
-    const formData = new FormData();
-    formData.set('intent', 'suspend');
-    await router.navigate('/users/u-02', { formMethod: 'post', formData });
-
-    expect(
-      await screen.findByRole('heading', { name: 'You do not have access to this page' }),
-    ).toBeInTheDocument();
-  });
-
-  it('never offers to suspend administrators', async () => {
-    renderApp('/users/u-01', { as: 'admin' });
-    await screen.findByRole('heading', { level: 1, name: 'Priya Nair' });
     expect(screen.queryByRole('button', { name: /Suspend|Reactivate/ })).not.toBeInTheDocument();
   });
 });

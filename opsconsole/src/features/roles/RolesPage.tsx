@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ROLE_PERMISSIONS } from '@/features/auth/permissions';
 import { rolesQuery } from '@/features/users/queries';
 import { ROLE_LABELS, type RoleSummary } from '@/features/users/user';
 import { DataTable } from '@/shared/ui/DataTable';
@@ -19,8 +18,8 @@ export function RolesPage() {
           { id: 'description', header: 'Description', cell: (role) => role.description },
           {
             id: 'console',
-            header: 'OpsConsole permissions',
-            cell: (role) => ROLE_PERMISSIONS[role.role].join(', '),
+            header: 'Permissions',
+            cell: (role) => role.permissions.join(', '),
           },
         ]}
       />

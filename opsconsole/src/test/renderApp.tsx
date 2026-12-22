@@ -2,31 +2,45 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { findUserById, resetDb, setLatency } from '@/api/mockDb';
+import { onTestFinished } from 'vitest';
+import { onSessionExpired } from '@/api/http';
 import { createRoutes } from '@/app/routes';
-import { setSessionForTesting } from '@/features/auth/session';
+import { signIn } from '@/features/auth/session';
+import { DEMO_PASSWORD } from '@/mocks/data';
 import { ThemeProvider } from '@/shared/theme/ThemeProvider';
 
-/** Seed users by role: Priya (admin), Arjun (operator), Fatima (viewer). */
-const SEED_USER = { admin: 'u-01', operator: 'u-02', viewer: 'u-05' } as const;
+/** Seed users by role (see mocks/data.ts). */
+export const SEED_EMAIL = {
+  admin: 'priya.nair@opsconsole.dev',
+  operator: 'arjun.mehta@opsconsole.dev',
+  viewer: 'fatima.shaikh@opsconsole.dev',
+} as const;
 
 interface RenderAppOptions {
-  /** Who is signed in; omit for a signed-out visitor. */
-  as?: keyof typeof SEED_USER;
+  /** Sign in through the real (mocked) API first; omit for a signed-out visitor. */
+  as?: keyof typeof SEED_EMAIL;
 }
 
 /**
- * Renders the real route tree (middleware, loaders, actions, error pages) in a
- * memory router, with fresh data and a fresh query cache for every test.
+ * Renders the real route tree against the MSW mock API: real HTTP requests,
+ * real tokens and cookies, a fresh query cache. Mirrors main.tsx.
  */
-export function renderApp(path: string, { as }: RenderAppOptions = {}) {
-  resetDb();
-  setLatency(0);
-  setSessionForTesting(as ? findUserById(SEED_USER[as]) : null);
+export async function renderApp(path: string, { as }: RenderAppOptions = {}) {
+  if (as) await signIn(SEED_EMAIL[as], DEMO_PASSWORD);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
   const router = createMemoryRouter(createRoutes(queryClient), { initialEntries: [path] });
+  const unsubscribe = onSessionExpired(() => {
+    queryClient.clear();
+    const { pathname, search } = router.state.location;
+    void router.navigate(
+      `/login?expired=1&redirectTo=${encodeURIComponent(`${pathname}${search}`)}`,
+    );
+  });
+  onTestFinished(() => {
+    unsubscribe();
+  });
   const user = userEvent.setup();
   render(
     <ThemeProvider storageKey={null}>
@@ -35,7 +49,6 @@ export function renderApp(path: string, { as }: RenderAppOptions = {}) {
       </QueryClientProvider>
     </ThemeProvider>,
   );
-  /** Current URL as path + query, for assertions. */
   const location = () => `${router.state.location.pathname}${router.state.location.search}`;
   return { router, user, queryClient, location };
 }

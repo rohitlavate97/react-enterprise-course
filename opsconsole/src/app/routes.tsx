@@ -6,13 +6,13 @@ import { userNameFromLoaderData, type RouteHandle } from '@/app/routeHandle';
 import { RouteErrorPage } from '@/app/RouteErrorPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { assertPermission, requireUser } from '@/features/auth/middleware';
+import { assertPermission, requireUser, rethrowAsRouteError } from '@/features/auth/middleware';
 import { loginAction, loginLoader, logoutAction } from '@/features/auth/routeData';
 import { OverviewPage } from '@/features/overview/OverviewPage';
 import { overviewLoader } from '@/features/overview/routeData';
 import { RolesPage } from '@/features/roles/RolesPage';
 import { auditQuery, rolesQuery } from '@/features/users/queries';
-import { userLoader, userStatusAction, usersLoader } from '@/features/users/routeData';
+import { userLoader, usersLoader } from '@/features/users/routeData';
 import { UserDetailPage } from '@/features/users/UserDetailPage';
 import { UsersPage } from '@/features/users/UsersPage';
 
@@ -49,7 +49,6 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                   path: ':userId',
                   element: <UserDetailPage />,
                   loader: userLoader(queryClient),
-                  action: userStatusAction(queryClient),
                   handle: {
                     // loaderData is undefined when the loader threw (a 404): the
                     // error page renders breadcrumbs too, so never assume data.
@@ -61,8 +60,10 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
             {
               path: 'roles',
               loader: ({ context }) => {
-                assertPermission(context, 'roles:view');
-                return queryClient.query({ ...rolesQuery(), staleTime: 'static' });
+                assertPermission(context, 'roles:manage');
+                return queryClient
+                  .query({ ...rolesQuery(), staleTime: 'static' })
+                  .catch(rethrowAsRouteError);
               },
               element: <RolesPage />,
               handle: { crumb: 'Roles' } satisfies RouteHandle,
@@ -70,8 +71,10 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
             {
               path: 'audit',
               loader: ({ context }) => {
-                assertPermission(context, 'audit:view');
-                return queryClient.query({ ...auditQuery(), staleTime: 'static' });
+                assertPermission(context, 'reports:view');
+                return queryClient
+                  .query({ ...auditQuery(), staleTime: 'static' })
+                  .catch(rethrowAsRouteError);
               },
               element: <AuditPage />,
               handle: { crumb: 'Audit log' } satisfies RouteHandle,
@@ -79,7 +82,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
             {
               path: 'settings',
               loader: ({ context }) => {
-                assertPermission(context, 'settings:edit');
+                assertPermission(context, 'settings:manage');
                 return null;
               },
               handle: { crumb: 'Settings' } satisfies RouteHandle,

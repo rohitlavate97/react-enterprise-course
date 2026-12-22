@@ -8,10 +8,10 @@ export function isRouteHandle(value: unknown): value is RouteHandle {
   return typeof value === 'object' && value !== null && 'crumb' in value;
 }
 
-/** Reads `name` from a user loader's data, if there is any. */
+/** Reads `fullName` from a user loader's data, if there is any. */
 export function userNameFromLoaderData(loaderData: unknown): string | undefined {
-  if (typeof loaderData === 'object' && loaderData !== null && 'name' in loaderData) {
-    return typeof loaderData.name === 'string' ? loaderData.name : undefined;
+  if (typeof loaderData === 'object' && loaderData !== null && 'fullName' in loaderData) {
+    return typeof loaderData.fullName === 'string' ? loaderData.fullName : undefined;
   }
   return undefined;
 }

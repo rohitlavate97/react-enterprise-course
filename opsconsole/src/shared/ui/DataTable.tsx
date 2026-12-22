@@ -8,6 +8,8 @@ export interface Column<Row> {
   align?: 'start' | 'end';
   /** Visually hide the header text (still read by screen readers), e.g. "Actions". */
   hideHeader?: boolean;
+  /** For sortable tables: the column's current sort, exposed as aria-sort. */
+  sortDirection?: 'ascending' | 'descending' | 'none';
 }
 
 interface DataTableProps<Row> {
@@ -36,6 +38,7 @@ export function DataTable<Row>({ caption, columns, rows, getRowId, empty }: Data
               <th
                 key={column.id}
                 scope="col"
+                aria-sort={column.sortDirection}
                 className={`px-4 py-3 font-medium ${column.align === 'end' ? 'text-right' : ''}`}
               >
                 {column.hideHeader ? (

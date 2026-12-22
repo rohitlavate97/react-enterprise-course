@@ -1,6 +1,5 @@
 import { Form, useActionData, useNavigation, useSearchParams } from 'react-router';
 import type { loginAction } from '@/features/auth/routeData';
-import { DEMO_PASSWORD } from '@/features/auth/session';
 import { Button } from '@/shared/components/Button';
 
 const INPUT =
@@ -13,13 +12,22 @@ export function LoginPage() {
   const isSubmitting = navigation.state === 'submitting';
   const error = actionData && 'error' in actionData ? actionData.error : undefined;
   const cameFromProtectedPage = searchParams.has('redirectTo');
+  const sessionExpired = searchParams.get('expired') === '1';
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
       <title>Sign in · OpsConsole</title>
       <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <h1 className="text-xl font-semibold">Sign in to OpsConsole</h1>
-        {cameFromProtectedPage && (
+        {sessionExpired && (
+          <p
+            role="status"
+            className="mt-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+          >
+            Your session has expired. Please sign in again.
+          </p>
+        )}
+        {cameFromProtectedPage && !sessionExpired && (
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Sign in to continue to the page you requested.
           </p>
@@ -65,10 +73,12 @@ export function LoginPage() {
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </Form>
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-          Demo: use any active user from the users list, e.g. priya.nair@opsconsole.dev, with the
-          password “{DEMO_PASSWORD}”. Real authentication arrives in Phase 10.
-        </p>
+        {import.meta.env.VITE_API_MOCKING === 'true' && (
+          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+            Mock API: sign in as priya.nair@opsconsole.dev (administrator), arjun.mehta@… (operator)
+            or fatima.shaikh@… (viewer) with the password “opsconsole”.
+          </p>
+        )}
       </div>
     </main>
   );

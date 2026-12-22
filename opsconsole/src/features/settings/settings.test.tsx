@@ -4,12 +4,12 @@ import { renderApp } from '@/test/renderApp';
 
 describe('settings (lazy route with an unsaved-changes blocker)', () => {
   it('loads the lazily imported page', async () => {
-    renderApp('/settings', { as: 'admin' });
+    await renderApp('/settings', { as: 'admin' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
   });
 
   it('asks before leaving with unsaved changes', async () => {
-    const { user, location } = renderApp('/settings', { as: 'admin' });
+    const { user, location } = await renderApp('/settings', { as: 'admin' });
     await user.type(await screen.findByRole('textbox', { name: 'Organisation name' }), ' Ltd');
     const nav = screen.getByRole('navigation', { name: 'Main' });
 
@@ -27,7 +27,7 @@ describe('settings (lazy route with an unsaved-changes blocker)', () => {
   });
 
   it('lets saved changes leave freely', async () => {
-    const { user } = renderApp('/settings', { as: 'admin' });
+    const { user } = await renderApp('/settings', { as: 'admin' });
     await user.type(await screen.findByRole('textbox', { name: 'Organisation name' }), ' Ltd');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await user.click(
@@ -37,7 +37,7 @@ describe('settings (lazy route with an unsaved-changes blocker)', () => {
   });
 
   it('is refused to operators', async () => {
-    renderApp('/settings', { as: 'operator' });
+    await renderApp('/settings', { as: 'operator' });
     expect(
       await screen.findByRole('heading', { name: 'You do not have access to this page' }),
     ).toBeInTheDocument();

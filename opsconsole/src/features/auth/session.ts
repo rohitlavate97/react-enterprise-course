@@ -1,70 +1,71 @@
-import { findUserByEmail, findUserById } from '@/api/mockDb';
-import type { User } from '@/features/users/user';
+import { getMe, login, logout } from '@/api/endpoints';
+import { onSessionExpired, refreshAccessToken } from '@/api/http';
+import { clearAccessToken, setAccessToken } from '@/api/tokenStore';
+import type { CurrentUser } from '@/features/users/user';
 
 /**
- * DEMO SESSION, replaced by real authentication with JWTs in Phase 10.
- * It lives outside React because route middleware, loaders and actions run
- * outside components; components subscribe with useSession().
+ * The signed-in user, held in memory next to the access token. Lives outside
+ * React because middleware, loaders and actions run outside components.
  */
-export const DEMO_PASSWORD = 'opsconsole';
-const STORAGE_KEY = 'opsconsole:session';
+let currentUser: CurrentUser | null = null;
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-
-function readStoredUser(): User | null {
-  try {
-    const id = window.sessionStorage.getItem(STORAGE_KEY);
-    return id === null ? null : findUserById(id);
-  } catch {
-    return null;
-  }
-}
-
-let currentUser: User | null = readStoredUser();
-
-function setCurrentUser(user: User | null): void {
-  currentUser = user;
-  try {
-    if (user) window.sessionStorage.setItem(STORAGE_KEY, user.id);
-    else window.sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Storage blocked: the session lasts until reload.
-  }
-  listeners.forEach((listener) => {
-    listener();
-  });
-}
-
-export function getCurrentUser(): User | null {
+export function getCurrentUser(): CurrentUser | null {
   return currentUser;
 }
 
-export function subscribeToSession(listener: Listener): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+/** Throws ApiError (401 with the server's generic message) on bad credentials. */
+export async function signIn(email: string, password: string): Promise<CurrentUser> {
+  const response = await login(email, password);
+  setAccessToken(response.accessToken, response.expiresIn);
+  currentUser = response.user;
+  return response.user;
 }
 
-export type SignInResult = { ok: true; user: User } | { ok: false; error: string };
+let restoring: Promise<CurrentUser | null> | null = null;
 
-export function signIn(email: string, password: string): SignInResult {
-  const user = findUserByEmail(email);
-  // One message for every failure: never reveal which e-mails have accounts.
-  if (!user || password !== DEMO_PASSWORD || user.status !== 'ACTIVE') {
-    return {
-      ok: false,
-      error: 'The e-mail or password is incorrect, or the account is suspended.',
-    };
+/**
+ * After a reload the in-memory token is gone, but the httpOnly refresh cookie
+ * may still be valid: exchange it for a new access token and load the user.
+ * Single-flight, like the refresh itself.
+ */
+export function restoreSession(): Promise<CurrentUser | null> {
+  if (currentUser) return Promise.resolve(currentUser);
+  // The server sets the readable XSRF-TOKEN cookie together with the refresh
+  // cookie. Without it a refresh cannot succeed (CSRF check), so skip the
+  // request that would only be refused: signed-out visitors cost no API call.
+  if (!document.cookie.split('; ').some((cookie) => cookie.startsWith('XSRF-TOKEN='))) {
+    return Promise.resolve(null);
   }
-  setCurrentUser(user);
-  return { ok: true, user };
+  restoring ??= refreshAccessToken()
+    .then(() => getMe())
+    .then((user) => {
+      currentUser = user;
+      return user;
+    })
+    .catch(() => null) // no valid cookie: simply not signed in
+    .finally(() => {
+      restoring = null;
+    });
+  return restoring;
 }
 
-export function signOut(): void {
-  setCurrentUser(null);
+export async function signOut(): Promise<void> {
+  try {
+    await logout(); // revokes the refresh token on the server and clears the cookie
+  } finally {
+    clearAccessToken();
+    currentUser = null;
+  }
 }
 
-/** Tests sign in directly as a seed user. */
-export function setSessionForTesting(user: User | null): void {
-  setCurrentUser(user);
+// When a refresh fails mid-session, forget the user too.
+onSessionExpired(() => {
+  currentUser = null;
+});
+
+/** Tests: start every test signed out. */
+export function resetSessionForTesting(): void {
+  clearAccessToken();
+  currentUser = null;
+  restoring = null;
 }

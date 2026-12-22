@@ -1,11 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
+import { ApiError } from '@/api/errors';
 import { safeRedirectTarget } from '@/features/auth/middleware';
-import { getCurrentUser, signIn, signOut } from '@/features/auth/session';
+import { restoreSession, signIn, signOut } from '@/features/auth/session';
 
-/** Signed-in users who open /login go straight to where they were heading. */
-export function loginLoader({ request }: LoaderFunctionArgs) {
-  if (getCurrentUser()) {
+/** Signed-in users (including after a reload) skip the login page. */
+export async function loginLoader({ request }: LoaderFunctionArgs) {
+  if (await restoreSession()) {
     throw redirect(safeRedirectTarget(new URL(request.url).searchParams.get('redirectTo')));
   }
   return null;
@@ -23,17 +24,22 @@ export async function loginAction({ request }: ActionFunctionArgs) {
   ) {
     return data({ error: 'Enter your e-mail and password.' }, { status: 400 });
   }
-  const result = signIn(email, password);
-  if (!result.ok) return data({ error: result.error }, { status: 400 });
-  const redirectTo = new URL(request.url).searchParams.get('redirectTo');
-  return redirect(safeRedirectTarget(redirectTo));
+  try {
+    await signIn(email, password);
+  } catch (error) {
+    const message =
+      error instanceof ApiError && error.status === 401
+        ? error.message
+        : 'Could not sign in. Please try again.';
+    return data({ error: message }, { status: 400 });
+  }
+  return redirect(safeRedirectTarget(new URL(request.url).searchParams.get('redirectTo')));
 }
 
 export function logoutAction(queryClient: QueryClient) {
-  return () => {
-    signOut();
-    // Cached data belongs to the previous user: never show it to the next one.
-    queryClient.clear();
+  return async () => {
+    await signOut().catch(() => undefined); // signed out locally even if the server is unreachable
+    queryClient.clear(); // the next user must never see this user's cached data
     return redirect('/login');
   };
 }

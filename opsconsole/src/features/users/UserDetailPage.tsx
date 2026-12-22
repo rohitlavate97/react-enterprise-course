@@ -1,10 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useFetcher, useLoaderData, useRouteLoaderData } from 'react-router';
+import { useLoaderData, useRouteLoaderData } from 'react-router';
 import type { rootLoader } from '@/app/rootLoader';
 import { hasPermission } from '@/features/auth/permissions';
 import { userQuery } from '@/features/users/queries';
-import type { userLoader, userStatusAction } from '@/features/users/routeData';
+import type { userLoader } from '@/features/users/routeData';
+import { useUpdateUserStatus } from '@/features/users/useUpdateUserStatus';
 import { ROLE_LABELS } from '@/features/users/user';
 import { Badge } from '@/shared/components/Badge';
 import { Button } from '@/shared/components/Button';
@@ -14,32 +15,31 @@ import { formatDateTime } from '@/shared/utils/format';
 export function UserDetailPage() {
   const { id } = useLoaderData<ReturnType<typeof userLoader>>();
   const { data: user } = useSuspenseQuery(userQuery(id));
-  // The layout's loader data, read from a child route by its id.
   const session = useRouteLoaderData<typeof rootLoader>('root');
-  // A fetcher submits to this route's action without navigating away.
-  const fetcher = useFetcher<Awaited<ReturnType<ReturnType<typeof userStatusAction>>>>();
+  const mutation = useUpdateUserStatus(id);
   const [confirming, setConfirming] = useState(false);
 
-  if (!user) return null; // the loader already turned a missing user into a 404
   const isActive = user.status === 'ACTIVE';
+  // The UI mirrors the server's rules to avoid offering doomed actions;
+  // the server enforces them (403/409) regardless.
   const canChange =
     session !== undefined &&
-    hasPermission(session.user, 'users:suspend') &&
+    hasPermission(session.user, 'users:write') &&
     user.role !== 'ADMIN' &&
     user.id !== session.user.id;
 
   return (
     <div className="max-w-2xl space-y-6">
-      <title>{`${user.name} · Users · OpsConsole`}</title>
+      <title>{`${user.fullName} · Users · OpsConsole`}</title>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{user.name}</h1>
+          <h1 className="text-2xl font-semibold">{user.fullName}</h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">{user.email}</p>
         </div>
         {canChange && (
           <Button
             variant={isActive ? 'danger' : 'primary'}
-            isLoading={fetcher.state !== 'idle'}
+            isLoading={mutation.isPending}
             onClick={() => {
               setConfirming(true);
             }}
@@ -61,12 +61,20 @@ export function UserDetailPage() {
       </dl>
 
       <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-        {fetcher.state === 'idle' ? (fetcher.data?.message ?? '') : ''}
+        {mutation.isSuccess
+          ? `${mutation.data.fullName} is now ${mutation.data.status === 'ACTIVE' ? 'active' : 'suspended'}.`
+          : ''}
       </p>
+      {mutation.isError && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {mutation.error.message}
+          {mutation.error.traceId !== undefined && ` (reference ${mutation.error.traceId})`}
+        </p>
+      )}
 
       <ConfirmDialog
         open={confirming}
-        title={isActive ? `Suspend ${user.name}?` : `Reactivate ${user.name}?`}
+        title={isActive ? `Suspend ${user.fullName}?` : `Reactivate ${user.fullName}?`}
         description={
           isActive
             ? 'They are signed out immediately and cannot sign in until reactivated.'
@@ -79,7 +87,7 @@ export function UserDetailPage() {
         }}
         onConfirm={() => {
           setConfirming(false);
-          void fetcher.submit({ intent: isActive ? 'suspend' : 'reactivate' }, { method: 'post' });
+          mutation.mutate(isActive ? 'SUSPENDED' : 'ACTIVE');
         }}
       />
     </div>

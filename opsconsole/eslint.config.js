@@ -9,7 +9,15 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'storybook-static', '!.storybook']),
+  // Generated files: rebuilt by tools (npm run api:types, msw init), never edited by hand.
+  globalIgnores([
+    'dist',
+    'coverage',
+    'storybook-static',
+    '!.storybook',
+    'src/api/schema.d.ts',
+    'public/mockServiceWorker.js',
+  ]),
 
   {
     files: ['**/*.{ts,tsx}'],

@@ -1,31 +1,15 @@
-export type Role = 'ADMIN' | 'OPERATOR' | 'VIEWER';
-export type UserStatus = 'ACTIVE' | 'SUSPENDED';
+import type { components } from '@/api/schema';
 
-export interface User {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly role: Role;
-  readonly status: UserStatus;
-  /** ISO date-time of the last sign-in. */
-  readonly lastActiveAt: string;
-}
+/** Types come from the OpenAPI contract (npm run api:types), not hand-written. */
+export type User = components['schemas']['User'];
+export type Role = components['schemas']['Role'];
+export type UserStatus = components['schemas']['UserStatus'];
+export type RoleSummary = components['schemas']['RoleSummary'];
+export type AuditEvent = components['schemas']['AuditEvent'];
+export type CurrentUser = components['schemas']['CurrentUser'];
 
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Administrator',
   OPERATOR: 'Operator',
   VIEWER: 'Viewer',
 };
-
-export interface RoleSummary {
-  readonly role: Role;
-  readonly description: string;
-  readonly permissions: number;
-}
-
-export interface AuditEvent {
-  readonly id: string;
-  readonly at: string;
-  readonly actor: string;
-  readonly action: string;
-}
