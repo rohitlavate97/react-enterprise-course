@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { MemoryRouter } from 'react-router';
 import { HomeIcon, ListIcon, SettingsIcon, ShieldIcon } from '@/shared/components/icons';
 import { Button } from '@/shared/components/Button';
 import { AppShell } from '@/shared/ui/shell/AppShell';
@@ -8,11 +9,18 @@ const meta = {
   title: 'Layout/AppShell',
   component: AppShell,
   parameters: { layout: 'fullscreen' },
+  // SideNav uses NavLink, which needs a router; a MemoryRouter is enough here.
+  decorators: [
+    (Story) => (
+      <MemoryRouter initialEntries={['/']}>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
   args: {
     brand: 'OpsConsole',
     navigation: (
       <SideNav
-        currentHref="/"
         items={[
           { label: 'Overview', href: '/', icon: HomeIcon },
           { label: 'Roles', href: '/roles', icon: ShieldIcon },

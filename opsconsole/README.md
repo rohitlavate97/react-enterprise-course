@@ -2,7 +2,9 @@
 
 Admin dashboard for operations teams – Project 2 of _React: Scratch to Enterprise_ (Phases 08–12).
 
-Status: **Phase 08** – application shell, reusable compound components (`Modal`, `Tabs`, `Dropdown`), theme provider with light/dark/system modes, and Storybook documentation. Mock data only; routing arrives in Phase 09 and the API in Phase 10.
+Status: **Phase 09** – React Router data mode: sign-in (demo session), role-based navigation and route protection, loaders and actions backed by TanStack Query, users list with filters in the URL, user detail with suspend/reactivate, lazy Settings route with an unsaved-changes blocker, 403/404 pages inside the shell. Mock data only; the API arrives in Phase 10.
+
+Demo sign-in: any active user's e-mail (for example `priya.nair@opsconsole.dev`, administrator) with the password `opsconsole`.
 
 ## Scripts
 

@@ -10,6 +10,9 @@ import * as previewAnnotations from '../../.storybook/preview';
 // parameters and a11y checks as Storybook itself.
 setProjectAnnotations([a11yAddonAnnotations, previewAnnotations]);
 
+// jsdom does not implement scrolling; React Router's <ScrollRestoration> calls it.
+window.scrollTo = () => undefined;
+
 afterEach(() => {
   // Unmount everything rendered by the previous test, so tests cannot affect each other.
   cleanup();

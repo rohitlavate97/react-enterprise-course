@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { HomeIcon, SettingsIcon } from '@/shared/components/icons';
 import { AppShell } from '@/shared/ui/shell/AppShell';
@@ -11,7 +12,6 @@ function renderShell() {
       brand="OpsConsole"
       navigation={
         <SideNav
-          currentHref="/"
           items={[
             { label: 'Overview', href: '/', icon: HomeIcon },
             { label: 'Settings', href: '/settings', icon: SettingsIcon },
@@ -22,6 +22,7 @@ function renderShell() {
     >
       <h1>Overview</h1>
     </AppShell>,
+    { wrapper: ({ children }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter> },
   );
 }
 

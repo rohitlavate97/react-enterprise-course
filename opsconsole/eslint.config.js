@@ -37,6 +37,18 @@ export default defineConfig([
       // Prefer `import type` for type-only imports (pairs with verbatimModuleSyntax)
       '@typescript-eslint/consistent-type-imports': 'error',
       eqeqeq: ['error', 'always'],
+      // React Router is designed around throwing responses from loaders,
+      // actions and middleware (redirect() and data()). Allow exactly those
+      // two types; everything else must still be an Error.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        {
+          allow: [
+            { from: 'lib', name: 'Response' },
+            { from: 'package', package: 'react-router', name: 'DataWithResponseInit' },
+          ],
+        },
+      ],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
