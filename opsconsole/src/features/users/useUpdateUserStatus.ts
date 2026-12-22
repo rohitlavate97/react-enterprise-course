@@ -3,10 +3,12 @@ import { updateUserStatus } from '@/api/endpoints';
 import type { ApiError } from '@/api/errors';
 import { userKeys } from '@/features/users/queries';
 import type { User, UserStatus } from '@/features/users/user';
+import { notify } from '@/shared/notifications/notificationStore';
 
 /**
  * Optimistic mutation: the detail page shows the new status at once, rolls
- * back if the server refuses, and re-syncs every users query afterwards.
+ * back if the server refuses, confirms success in the notification tray, and
+ * re-syncs every users query afterwards.
  */
 export function useUpdateUserStatus(id: string) {
   const queryClient = useQueryClient();
@@ -23,6 +25,15 @@ export function useUpdateUserStatus(id: string) {
     },
     onError: (_error, _status, context) => {
       if (context?.previous) queryClient.setQueryData(detailKey, context.previous);
+    },
+    // Hook-level callbacks run even if the page unmounted meanwhile (callbacks
+    // passed to mutate() do not), so the confirmation is never lost. A failure
+    // stays inline on the page, next to the action it is about.
+    onSuccess: (updated) => {
+      notify({
+        tone: 'success',
+        title: `${updated.fullName} is now ${updated.status === 'ACTIVE' ? 'active' : 'suspended'}.`,
+      });
     },
     onSettled: () =>
       // Lists, the detail and the audit log may all have changed.

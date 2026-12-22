@@ -60,11 +60,6 @@ export function UserDetailPage() {
         <dd>{formatDateTime(user.lastActiveAt)}</dd>
       </dl>
 
-      <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
-        {mutation.isSuccess
-          ? `${mutation.data.fullName} is now ${mutation.data.status === 'ACTIVE' ? 'active' : 'suspended'}.`
-          : ''}
-      </p>
       {mutation.isError && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
           {mutation.error.message}

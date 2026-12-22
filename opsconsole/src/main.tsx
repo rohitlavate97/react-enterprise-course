@@ -4,6 +4,7 @@ import { createBrowserRouter } from 'react-router';
 import { onSessionExpired } from '@/api/http';
 import { App } from '@/app/App';
 import { createQueryClient } from '@/app/queryClient';
+import { reportError } from '@/app/reportError';
 import { createRoutes } from '@/app/routes';
 import './index.css';
 
@@ -30,7 +31,19 @@ async function start() {
     );
   });
 
-  createRoot(root).render(
+  // React 19: one hook for each kind of render error. Providing onCaughtError
+  // replaces React's own console logging for errors that boundaries caught.
+  createRoot(root, {
+    onCaughtError: (error, info) => {
+      reportError('caught', error, info);
+    },
+    onUncaughtError: (error, info) => {
+      reportError('uncaught', error, info);
+    },
+    onRecoverableError: (error, info) => {
+      reportError('recoverable', error, info);
+    },
+  }).render(
     <StrictMode>
       <App router={router} queryClient={queryClient} />
     </StrictMode>,

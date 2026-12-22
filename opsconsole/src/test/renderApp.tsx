@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { onTestFinished } from 'vitest';
@@ -42,12 +43,16 @@ export async function renderApp(path: string, { as }: RenderAppOptions = {}) {
     unsubscribe();
   });
   const user = userEvent.setup();
+  // StrictMode as in main.tsx, so tests see the double renders and effects
+  // that development sees (Phase 11 found a focus bug only Strict Mode showed).
   render(
-    <ThemeProvider storageKey={null}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </ThemeProvider>,
+    <StrictMode>
+      <ThemeProvider storageKey={null}>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </ThemeProvider>
+    </StrictMode>,
   );
   const location = () => `${router.state.location.pathname}${router.state.location.search}`;
   return { router, user, queryClient, location };

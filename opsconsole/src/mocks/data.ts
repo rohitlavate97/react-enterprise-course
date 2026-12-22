@@ -126,13 +126,43 @@ const SEED_AUDIT: AuditEvent[] = [
   { id: 'a-3', at: '2026-12-20T18:30:00Z', actor: 'Priya Nair', action: 'Suspended Vikram Rao' },
 ];
 
+const HISTORY_ACTORS = ['Priya Nair', 'Arjun Mehta', 'Sneha Patil', 'System'];
+const HISTORY_ACTIONS = [
+  (subject: string) => `Viewed ${subject}’s profile`,
+  () => 'Signed in',
+  () => 'Exported the users report',
+  (subject: string) => `Reset ${subject}’s password`,
+  () => 'Nightly backup completed',
+  (subject: string) => `Changed ${subject}’s notification settings`,
+  () => 'Rotated the API signing key',
+];
+
+/**
+ * 1,200 older events (one every 37 minutes before the seeds), so the audit
+ * log is big enough for search to cost real rendering work (Phase 11).
+ * Deterministic: the same data on every run.
+ */
+function buildHistory(count = 1_200): AuditEvent[] {
+  const newest = Date.UTC(2026, 11, 20, 17, 0);
+  return Array.from({ length: count }, (_, index) => {
+    const subject = EXTRA_NAMES[index % EXTRA_NAMES.length] ?? 'a user';
+    const action = HISTORY_ACTIONS[index % HISTORY_ACTIONS.length] ?? (() => 'Signed in');
+    return {
+      id: `h-${String(index + 1)}`,
+      at: new Date(newest - index * 37 * 60_000).toISOString(),
+      actor: HISTORY_ACTORS[index % HISTORY_ACTORS.length] ?? 'System',
+      action: action(subject),
+    };
+  });
+}
+
 /** The mock server's mutable state. */
 export const db = {
   users: buildSeedUsers(),
-  audit: [...SEED_AUDIT],
+  audit: [...SEED_AUDIT, ...buildHistory()],
 };
 
 export function resetData(): void {
   db.users = buildSeedUsers();
-  db.audit = [...SEED_AUDIT];
+  db.audit = [...SEED_AUDIT, ...buildHistory()];
 }

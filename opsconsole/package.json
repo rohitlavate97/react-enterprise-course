@@ -1,7 +1,7 @@
 {
   "name": "opsconsole",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "OpsConsole \u2013 admin dashboard (React Scratch-to-Enterprise, Project 2)",
   "scripts": {
