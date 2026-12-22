@@ -1,11 +1,20 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useLoaderData, useNavigation, useSearchParams } from 'react-router';
+import {
+  Link,
+  useLoaderData,
+  useNavigation,
+  useRouteLoaderData,
+  useSearchParams,
+} from 'react-router';
+import type { rootLoader } from '@/app/rootLoader';
+import { hasPermission } from '@/features/auth/permissions';
 import { parseSort, usersQuery } from '@/features/users/queries';
 import type { usersLoader } from '@/features/users/routeData';
 import { SortHeader } from '@/features/users/SortHeader';
 import { ROLE_LABELS, type User } from '@/features/users/user';
 import { UserFilters } from '@/features/users/UserFilters';
 import { Badge } from '@/shared/components/Badge';
+import { usePreferences } from '@/shared/preferences/preferencesStore';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Pagination } from '@/shared/ui/Pagination';
 import { formatDateTime } from '@/shared/utils/format';
@@ -17,6 +26,10 @@ export function UsersPage() {
   const navigation = useNavigation();
   const isLoading = navigation.state === 'loading' && navigation.location.pathname === '/users';
   const sort = parseSort(searchParams.get('sort'));
+  // A selector: this page re-renders when density changes, not on other preference changes.
+  const density = usePreferences((state) => state.density);
+  const session = useRouteLoaderData<typeof rootLoader>('root');
+  const canInvite = session !== undefined && hasPermission(session.user, 'users:write');
 
   const ariaSort = (field: string) =>
     sort.field === field ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none';
@@ -69,7 +82,17 @@ export function UsersPage() {
   return (
     <div className="space-y-4">
       <title>Users · OpsConsole</title>
-      <h1 className="text-2xl font-semibold">Users</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Users</h1>
+        {canInvite && (
+          <Link
+            to="invite"
+            className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            Invite users
+          </Link>
+        )}
+      </div>
       <UserFilters />
       <p role="status" className="text-sm text-slate-600 dark:text-slate-400">
         {totalElements === 0
@@ -83,6 +106,7 @@ export function UsersPage() {
           rows={data.content}
           getRowId={(user) => user.id}
           empty="No users match these filters."
+          density={density}
         />
       </div>
       <Pagination page={number + 1} pageCount={totalPages} label="Users pages" />

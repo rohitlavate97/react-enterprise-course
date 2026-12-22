@@ -136,6 +136,33 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/AuditEvent' }
+  /notifications:
+    get:
+      summary: The signed-in user's notification inbox, newest first. Additive (Phase 12).
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServerNotification' }
+  /users/invitations:
+    post:
+      summary: Invite people with one role (permission users:write). Additive (Phase 12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationRequest' }
+      responses:
+        '201':
+          description: Invitations sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationResult' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -223,6 +250,40 @@ components:
         at: { type: string, format: date-time }
         actor: { type: string }
         action: { type: string }
+    ServerNotification:
+      type: object
+      required: [id, at, title, tone, read]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        title: { type: string }
+        body: { type: string }
+        tone: { type: string, enum: [info, success, warning] }
+        read: { type: boolean }
+    Invitee:
+      type: object
+      required: [email, fullName]
+      properties:
+        email: { type: string, format: email }
+        fullName: { type: string, minLength: 1 }
+    InvitationRequest:
+      type: object
+      required: [invitees, role]
+      properties:
+        invitees:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 10,
+            items: { $ref: '#/components/schemas/Invitee' },
+          }
+        role: { $ref: '#/components/schemas/Role' }
+        message: { type: string, maxLength: 500 }
+    InvitationResult:
+      type: object
+      required: [invited]
+      properties:
+        invited: { type: integer }
     FieldError:
       type: object
       required: [field, code, message]

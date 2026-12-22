@@ -1,10 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
-import { onSessionExpired } from '@/api/http';
 import { App } from '@/app/App';
 import { createQueryClient } from '@/app/queryClient';
 import { reportError } from '@/app/reportError';
+import { wireSessionEvents } from '@/app/sessionEvents';
+import { createAppStore } from '@/app/store';
+import { syncPreferencesAcrossTabs } from '@/shared/preferences/preferencesStore';
 import { createRoutes } from '@/app/routes';
 import './index.css';
 
@@ -20,16 +22,12 @@ async function start() {
   if (!root) throw new Error('Missing #root element in index.html');
 
   const queryClient = createQueryClient();
+  const store = createAppStore({ queryClient });
   const router = createBrowserRouter(createRoutes(queryClient));
 
-  // A refresh failed mid-session: drop cached data and go to sign-in, then back.
-  onSessionExpired(() => {
-    queryClient.clear();
-    const { pathname, search } = router.state.location;
-    void router.navigate(
-      `/login?expired=1&redirectTo=${encodeURIComponent(`${pathname}${search}`)}`,
-    );
-  });
+  // Session end (sign-out, expiry, another tab) and cross-tab preferences.
+  wireSessionEvents({ router, queryClient, store });
+  syncPreferencesAcrossTabs();
 
   // React 19: one hook for each kind of render error. Providing onCaughtError
   // replaces React's own console logging for errors that boundaries caught.
@@ -45,7 +43,7 @@ async function start() {
     },
   }).render(
     <StrictMode>
-      <App router={router} queryClient={queryClient} />
+      <App router={router} queryClient={queryClient} store={store} />
     </StrictMode>,
   );
 }

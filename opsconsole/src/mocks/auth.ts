@@ -7,28 +7,30 @@ type CurrentUser = components['schemas']['CurrentUser'];
 const accessTokens = new Map<string, { userId: string; expiresAt: number }>();
 
 /**
- * Refresh tokens survive a page reload, as a real server's sessions would.
- * (The mock "server" runs inside the page, so without this a reload wiped the
- * table and every refresh after a reload failed with 401.) Mock-only: a real
- * server keeps this in its database, never in the browser.
+ * The mock's refresh-token table, standing in for a server database. Mock-only:
+ * a real server never keeps sessions in the browser.
+ *
+ * Phase 10 kept it in sessionStorage so sessions survived a reload. Phase 12
+ * found that this is per TAB: each tab ran its own "server", so a token
+ * rotated or revoked in one tab still worked in another. localStorage is
+ * shared by every tab of the origin, like a real server's database, and the
+ * table is read fresh for every operation, never cached in memory.
  */
 const STORE_KEY = 'msw:refresh-tokens';
 
 function loadRefreshTokens(): Map<string, string> {
   try {
     return new Map(
-      JSON.parse(window.sessionStorage.getItem(STORE_KEY) ?? '[]') as [string, string][],
+      JSON.parse(window.localStorage.getItem(STORE_KEY) ?? '[]') as [string, string][],
     );
   } catch {
     return new Map();
   }
 }
 
-const refreshTokens = loadRefreshTokens(); // token → userId (deleted when rotated)
-
-function saveRefreshTokens(): void {
+function saveRefreshTokens(tokens: Map<string, string>): void {
   try {
-    window.sessionStorage.setItem(STORE_KEY, JSON.stringify([...refreshTokens]));
+    window.localStorage.setItem(STORE_KEY, JSON.stringify([...tokens]));
   } catch {
     // Storage unavailable: sessions simply do not survive a reload.
   }
@@ -51,23 +53,27 @@ export function issueAccessToken(userId: string): { accessToken: string; expires
 
 export function issueRefreshToken(userId: string): string {
   const token = randomToken('rt');
-  refreshTokens.set(token, userId);
-  saveRefreshTokens();
+  const tokens = loadRefreshTokens();
+  tokens.set(token, userId);
+  saveRefreshTokens(tokens);
   return token;
 }
 
 /** Single use: a refresh token works once and is replaced (rotation). */
 export function consumeRefreshToken(token: string | undefined): string | null {
   if (token === undefined) return null;
-  const userId = refreshTokens.get(token) ?? null;
-  refreshTokens.delete(token);
-  saveRefreshTokens();
+  const tokens = loadRefreshTokens();
+  const userId = tokens.get(token) ?? null;
+  tokens.delete(token);
+  saveRefreshTokens(tokens);
   return userId;
 }
 
 export function revokeRefreshToken(token: string | undefined): void {
-  if (token !== undefined) refreshTokens.delete(token);
-  saveRefreshTokens();
+  if (token === undefined) return;
+  const tokens = loadRefreshTokens();
+  tokens.delete(token);
+  saveRefreshTokens(tokens);
 }
 
 /** Returns the user id for a valid, unexpired Bearer token. */
@@ -98,6 +104,5 @@ export function expireAllAccessTokens(): void {
 
 export function resetAuth(): void {
   accessTokens.clear();
-  refreshTokens.clear();
-  saveRefreshTokens();
+  saveRefreshTokens(new Map());
 }

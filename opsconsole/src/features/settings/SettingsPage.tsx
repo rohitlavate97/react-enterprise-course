@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useBlocker } from 'react-router';
+import { usePreferences, type Density } from '@/shared/preferences/preferencesStore';
 import { Button } from '@/shared/components/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 
@@ -16,6 +17,10 @@ export function SettingsPage() {
   // Blocks in-app navigation (links, back button) while there are unsaved
   // changes; the browser's own unload warning covers closing the tab.
   const blocker = useBlocker(isDirty);
+
+  // Preferences apply at once and need no Save: they are this browser's, not the organisation's.
+  const density = usePreferences((state) => state.density);
+  const setDensity = usePreferences((state) => state.setDensity);
 
   return (
     <div className="max-w-xl space-y-4">
@@ -49,6 +54,31 @@ export function SettingsPage() {
       <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
         {notice}
       </p>
+      <fieldset className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <legend className="text-sm font-medium">Table density</legend>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Saved in this browser and applied in all its tabs.
+        </p>
+        {(
+          [
+            ['comfortable', 'Comfortable'],
+            ['compact', 'Compact'],
+          ] as const satisfies readonly (readonly [Density, string])[]
+        ).map(([value, label]) => (
+          <label key={value} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="density"
+              value={value}
+              checked={density === value}
+              onChange={() => {
+                setDensity(value);
+              }}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title="Leave without saving?"

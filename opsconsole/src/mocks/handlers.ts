@@ -72,6 +72,8 @@ function authorize(request: Request, permission?: Permission): { userId: string 
   return { userId };
 }
 
+const ROLE_VALUES = ['ADMIN', 'OPERATOR', 'VIEWER'] as const;
+
 const SORTABLE = ['fullName', 'role', 'status', 'lastActiveAt'] as const;
 type SortField = (typeof SORTABLE)[number];
 
@@ -223,5 +225,92 @@ export const handlers = [
     const auth = authorize(request, 'reports:view');
     if (auth instanceof Response) return auth;
     return HttpResponse.json([...db.audit].sort((a, b) => b.at.localeCompare(a.at)));
+  }),
+
+  http.get(`${API}/notifications`, async ({ request }) => {
+    await wait();
+    const auth = authorize(request);
+    if (auth instanceof Response) return auth;
+    return HttpResponse.json([...db.notifications].sort((a, b) => b.at.localeCompare(a.at)));
+  }),
+
+  http.post(`${API}/users/invitations`, async ({ request }) => {
+    await wait();
+    const auth = authorize(request, 'users:write');
+    if (auth instanceof Response) return auth;
+    // Untrusted input: typed as unknown fields until checked, like a real server.
+    const body = (await request.json()) as {
+      invitees?: { email?: unknown; fullName?: unknown }[];
+      role?: unknown;
+    };
+    const invitees = (Array.isArray(body.invitees) ? body.invitees : []).map((invitee) => ({
+      email: typeof invitee.email === 'string' ? invitee.email.trim().toLowerCase() : '',
+      fullName: typeof invitee.fullName === 'string' ? invitee.fullName.trim() : '',
+    }));
+    const role = ROLE_VALUES.find((value) => value === body.role);
+    const errors: components['schemas']['FieldError'][] = [];
+    if (invitees.length === 0 || invitees.length > 10) {
+      errors.push({ field: 'invitees', code: 'SIZE', message: 'Invite between 1 and 10 people.' });
+    }
+    if (role === undefined) {
+      errors.push({ field: 'role', code: 'INVALID', message: 'Choose a role.' });
+    }
+    const seen = new Set<string>();
+    invitees.forEach((invitee, index) => {
+      const { email } = invitee;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        errors.push({
+          field: `invitees[${String(index)}].email`,
+          code: 'EMAIL',
+          message: 'Enter a valid e-mail address.',
+        });
+      } else if (db.users.some((user) => user.email === email)) {
+        errors.push({
+          field: `invitees[${String(index)}].email`,
+          code: 'EXISTS',
+          message: 'Already has an account.',
+        });
+      } else if (seen.has(email)) {
+        errors.push({
+          field: `invitees[${String(index)}].email`,
+          code: 'DUPLICATE',
+          message: 'Listed twice.',
+        });
+      }
+      seen.add(email);
+      if (invitee.fullName === '') {
+        errors.push({
+          field: `invitees[${String(index)}].fullName`,
+          code: 'REQUIRED',
+          message: 'Enter a name.',
+        });
+      }
+    });
+    if (errors.length > 0 || role === undefined) {
+      return problem(
+        422,
+        'Validation failed',
+        `${String(errors.length)} field(s) are invalid.`,
+        errors,
+      );
+    }
+    const now = new Date().toISOString();
+    for (const invitee of invitees) {
+      db.users.push({
+        id: crypto.randomUUID(),
+        fullName: invitee.fullName,
+        email: invitee.email,
+        role,
+        status: 'ACTIVE',
+        lastActiveAt: now,
+      });
+    }
+    db.audit.push({
+      id: `a-${String(db.audit.length + 1)}`,
+      at: now,
+      actor: currentUserFor(auth.userId)?.fullName ?? 'Unknown',
+      action: `Invited ${String(invitees.length)} ${invitees.length === 1 ? 'person' : 'people'} as ${role.toLowerCase()}`,
+    });
+    return HttpResponse.json({ invited: invitees.length }, { status: 201 });
   }),
 ];

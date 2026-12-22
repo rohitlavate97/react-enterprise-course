@@ -6,6 +6,7 @@ import { resetAuth } from '@/mocks/auth';
 import { resetData } from '@/mocks/data';
 import { server } from '@/mocks/node';
 import { clearNotifications } from '@/shared/notifications/notificationStore';
+import { usePreferences } from '@/shared/preferences/preferencesStore';
 import './dialogPolyfill';
 import './popoverPolyfill';
 import * as a11yAddonAnnotations from '@storybook/addon-a11y/preview';
@@ -41,4 +42,6 @@ afterEach(() => {
   // jsdom keeps localStorage between tests in the same file; persisted
   // preferences (Phase 06) must not leak from one test into the next.
   window.localStorage.clear();
+  // Zustand stores are module singletons: back to their initial state.
+  usePreferences.setState(usePreferences.getInitialState(), true);
 });

@@ -1,9 +1,9 @@
 {
   "name": "opsconsole",
   "private": true,
-  "version": "0.4.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "OpsConsole \u2013 admin dashboard (React Scratch-to-Enterprise, Project 2)",
+  "description": "OpsConsole – admin dashboard (React Scratch-to-Enterprise, Project 2)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -22,11 +22,14 @@
     "api:types": "openapi-typescript api/openapi.yaml -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
     "@tanstack/react-query": "5.108",
     "axios": "^1.22.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.5"
+    "react-redux": "^9.3.2",
+    "react-router": "^8.5.5",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

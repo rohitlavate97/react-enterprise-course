@@ -28,6 +28,19 @@ function countRefreshes() {
 }
 
 describe('access token and silent refresh', () => {
+  it('does not refresh, or report an expiry, for a request sent without a token', async () => {
+    const refreshes = countRefreshes();
+    const expired = vi.fn();
+    const unsubscribe = onSessionExpired(expired);
+    clearAccessToken(); // signed out (here or in another tab)
+
+    await expect(getMe()).rejects.toMatchObject({ status: 401 });
+
+    expect(refreshes.calls).toBe(0);
+    expect(expired).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
   it('sends the access token as a Bearer header', async () => {
     await signInAs();
     expect((await getMe()).fullName).toBe('Priya Nair');

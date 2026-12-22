@@ -67,8 +67,13 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
   const config = axios.isAxiosError(error)
     ? (error.config as RetriableConfig | undefined)
     : undefined;
-  const isExpired = axios.isAxiosError(error) && error.response?.status === 401;
-  if (!isExpired || !config || config._retried) throw toApiError(error);
+  // Only a request that carried a token can find it expired. A 401 for a
+  // request sent WITHOUT one (e.g. a refetch right after signing out, here or
+  // in another tab) means "not signed in": refreshing would fail and be
+  // misreported as an expired session (Phase 12 finding).
+  const hadToken = config?.headers.has('Authorization') === true;
+  const isExpired = axios.isAxiosError(error) && error.response?.status === 401 && hadToken;
+  if (!isExpired || config._retried) throw toApiError(error);
 
   config._retried = true; // replay at most once
   let token: string;

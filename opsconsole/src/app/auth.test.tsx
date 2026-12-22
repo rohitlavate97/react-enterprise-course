@@ -69,6 +69,9 @@ describe('authentication against the API', () => {
   it('sends the user to sign in when the session ends mid-use, then back', async () => {
     const { user, location } = await renderApp('/', { as: 'operator' });
     await screen.findByRole('heading', { name: 'Operations overview' });
+    // Wait for background requests (the inbox, Phase 12) to finish first:
+    // one still in flight would hit the expiry before the click does.
+    await screen.findByRole('button', { name: 'Notifications, 2 unread' });
     expireAllAccessTokens();
     resetAuth(); // the refresh token is revoked too (e.g. signed out on another device)
 

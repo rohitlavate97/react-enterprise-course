@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { filterAuditEvents, highlightParts, type AuditKind } from '@/features/audit/auditSearch';
 import type { AuditEvent } from '@/features/users/user';
+import { usePreferences } from '@/shared/preferences/preferencesStore';
 import { DataTable } from '@/shared/ui/DataTable';
 import { formatDateTime } from '@/shared/utils/format';
 
@@ -34,6 +35,7 @@ interface AuditResultsProps {
 export const AuditResults = memo(function AuditResults({ events, query, kind }: AuditResultsProps) {
   const matches = useMemo(() => filterAuditEvents(events, query, kind), [events, query, kind]);
   const shown = matches.slice(0, MAX_ROWS);
+  const density = usePreferences((state) => state.density);
 
   return (
     <>
@@ -47,6 +49,7 @@ export const AuditResults = memo(function AuditResults({ events, query, kind }: 
         rows={shown}
         getRowId={(event) => event.id}
         empty="No events match your search."
+        density={density}
         columns={[
           { id: 'at', header: 'When', cell: (event) => formatDateTime(event.at) },
           {

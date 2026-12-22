@@ -4,9 +4,11 @@ import { authHttp, http } from '@/api/http';
 import {
   auditEventSchema,
   currentUserSchema,
+  invitationResultSchema,
   loginResponseSchema,
   pagedUsersSchema,
   roleSummarySchema,
+  serverNotificationSchema,
   userSchema,
 } from '@/api/schemas';
 import { z } from 'zod';
@@ -67,4 +69,18 @@ export async function listRoles() {
 
 export async function listAuditEvents() {
   return parseResponse(z.array(auditEventSchema), (await http.get('/audit-events')).data);
+}
+
+export async function listNotifications(signal?: AbortSignal) {
+  return parseResponse(
+    z.array(serverNotificationSchema),
+    (await http.get('/notifications', { signal })).data,
+  );
+}
+
+export async function sendInvitations(request: Schemas['InvitationRequest']) {
+  return parseResponse(
+    invitationResultSchema,
+    (await http.post('/users/invitations', request)).data,
+  );
 }

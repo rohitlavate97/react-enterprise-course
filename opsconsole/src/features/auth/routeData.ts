@@ -39,6 +39,8 @@ export async function loginAction({ request }: ActionFunctionArgs) {
 export function logoutAction(queryClient: QueryClient) {
   return async () => {
     await signOut().catch(() => undefined); // signed out locally even if the server is unreachable
+    // sessionEvents.ts also clears the cache and resets Redux when the user
+    // disappears; clearing here too keeps this action correct on its own.
     queryClient.clear(); // the next user must never see this user's cached data
     return redirect('/login');
   };

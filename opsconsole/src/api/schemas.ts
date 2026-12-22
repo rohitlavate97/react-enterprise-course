@@ -71,6 +71,19 @@ export const auditEventSchema = z.object({
   action: z.string(),
 }) satisfies z.ZodType<Schemas['AuditEvent']>;
 
+export const serverNotificationSchema = z.object({
+  id: z.string(),
+  at: z.iso.datetime(),
+  title: z.string(),
+  body: z.string().optional(),
+  tone: z.enum(['info', 'success', 'warning']),
+  read: z.boolean(),
+}) satisfies z.ZodType<Schemas['ServerNotification']>;
+
+export const invitationResultSchema = z.object({
+  invited: z.number().int(),
+}) satisfies z.ZodType<Schemas['InvitationResult']>;
+
 export const problemSchema = z.object({
   type: z.string().optional(),
   title: z.string(),

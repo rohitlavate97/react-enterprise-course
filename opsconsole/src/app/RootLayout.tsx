@@ -11,6 +11,7 @@ import { NAV_ITEMS } from '@/app/navigation';
 import type { rootLoader } from '@/app/rootLoader';
 import { RouteBreadcrumbs } from '@/app/RouteBreadcrumbs';
 import { hasPermission } from '@/features/auth/permissions';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { ThemeMenu } from '@/features/shell/ThemeMenu';
 import { UserMenu } from '@/features/shell/UserMenu';
 import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
@@ -53,6 +54,7 @@ export function RootLayout() {
       navigation={<SideNav items={items} />}
       headerActions={
         <>
+          <NotificationBell />
           <ThemeMenu />
           <UserMenu
             user={user}

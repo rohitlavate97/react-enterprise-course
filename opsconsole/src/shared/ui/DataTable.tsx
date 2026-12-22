@@ -19,6 +19,8 @@ interface DataTableProps<Row> {
   getRowId: (row: Row) => string;
   /** Shown instead of the table body when there are no rows. */
   empty?: ReactNode;
+  /** Row spacing; pages pass the user's preference. */
+  density?: 'comfortable' | 'compact';
 }
 
 /**
@@ -27,7 +29,15 @@ interface DataTableProps<Row> {
  * a row's data appears. TypeScript infers `Row` from `rows`, so every `cell`
  * function is fully typed.
  */
-export function DataTable<Row>({ caption, columns, rows, getRowId, empty }: DataTableProps<Row>) {
+export function DataTable<Row>({
+  caption,
+  columns,
+  rows,
+  getRowId,
+  empty,
+  density = 'comfortable',
+}: DataTableProps<Row>) {
+  const cellPadding = density === 'compact' ? 'px-3 py-1.5' : 'px-4 py-3';
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <table className="w-full text-left text-sm">
@@ -63,7 +73,7 @@ export function DataTable<Row>({ caption, columns, rows, getRowId, empty }: Data
                 {columns.map((column) => (
                   <td
                     key={column.id}
-                    className={`px-4 py-3 ${column.align === 'end' ? 'text-right' : ''}`}
+                    className={`${cellPadding} ${column.align === 'end' ? 'text-right' : ''}`}
                   >
                     {column.cell(row)}
                   </td>

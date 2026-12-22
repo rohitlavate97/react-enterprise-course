@@ -156,13 +156,41 @@ function buildHistory(count = 1_200): AuditEvent[] {
   });
 }
 
+const SEED_NOTIFICATIONS: components['schemas']['ServerNotification'][] = [
+  {
+    id: 'n-1',
+    at: '2026-12-21T08:02:00Z',
+    title: 'Nightly backup completed',
+    body: 'All databases were backed up at 01:30.',
+    tone: 'success',
+    read: false,
+  },
+  {
+    id: 'n-2',
+    at: '2026-12-20T09:00:00Z',
+    title: '3 users have not signed in for 30 days',
+    body: 'Review inactive accounts on the Users page.',
+    tone: 'warning',
+    read: false,
+  },
+  {
+    id: 'n-3',
+    at: '2026-12-18T12:00:00Z',
+    title: 'OpsConsole 0.4 is live',
+    tone: 'info',
+    read: true,
+  },
+];
+
 /** The mock server's mutable state. */
 export const db = {
   users: buildSeedUsers(),
   audit: [...SEED_AUDIT, ...buildHistory()],
+  notifications: [...SEED_NOTIFICATIONS],
 };
 
 export function resetData(): void {
   db.users = buildSeedUsers();
   db.audit = [...SEED_AUDIT, ...buildHistory()];
+  db.notifications = [...SEED_NOTIFICATIONS];
 }

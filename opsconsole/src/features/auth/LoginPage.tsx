@@ -13,6 +13,7 @@ export function LoginPage() {
   const error = actionData && 'error' in actionData ? actionData.error : undefined;
   const cameFromProtectedPage = searchParams.has('redirectTo');
   const sessionExpired = searchParams.get('expired') === '1';
+  const signedOutElsewhere = searchParams.get('signedOut') === 'elsewhere';
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
@@ -25,6 +26,14 @@ export function LoginPage() {
             className="mt-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
           >
             Your session has expired. Please sign in again.
+          </p>
+        )}
+        {signedOutElsewhere && (
+          <p
+            role="status"
+            className="mt-2 rounded-md bg-slate-100 p-3 text-sm text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+          >
+            You signed out in another tab.
           </p>
         )}
         {cameFromProtectedPage && !sessionExpired && (

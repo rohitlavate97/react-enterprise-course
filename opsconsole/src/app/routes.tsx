@@ -6,6 +6,7 @@ import { userNameFromLoaderData, type RouteHandle } from '@/app/routeHandle';
 import { RouteErrorPage } from '@/app/RouteErrorPage';
 import { AuditPage } from '@/features/audit/AuditPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { InviteUsersPage } from '@/features/invitations/InviteUsersPage';
 import { assertPermission, requireUser, rethrowAsRouteError } from '@/features/auth/middleware';
 import { loginAction, loginLoader, logoutAction } from '@/features/auth/routeData';
 import { OverviewPage } from '@/features/overview/OverviewPage';
@@ -45,6 +46,16 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               handle: { crumb: 'Users' } satisfies RouteHandle,
               children: [
                 { index: true, element: <UsersPage />, loader: usersLoader(queryClient) },
+                {
+                  // Static segments rank above :userId, so /users/invite is not a user id.
+                  path: 'invite',
+                  element: <InviteUsersPage />,
+                  loader: ({ context }) => {
+                    assertPermission(context, 'users:write');
+                    return null;
+                  },
+                  handle: { crumb: 'Invite' } satisfies RouteHandle,
+                },
                 {
                   path: ':userId',
                   element: <UserDetailPage />,

@@ -4,8 +4,10 @@ import { StrictMode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { onTestFinished } from 'vitest';
-import { onSessionExpired } from '@/api/http';
 import { createRoutes } from '@/app/routes';
+import { wireSessionEvents } from '@/app/sessionEvents';
+import { createAppStore } from '@/app/store';
+import { Provider as ReduxProvider } from 'react-redux';
 import { signIn } from '@/features/auth/session';
 import { DEMO_PASSWORD } from '@/mocks/data';
 import { ThemeProvider } from '@/shared/theme/ThemeProvider';
@@ -32,13 +34,8 @@ export async function renderApp(path: string, { as }: RenderAppOptions = {}) {
     defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
   const router = createMemoryRouter(createRoutes(queryClient), { initialEntries: [path] });
-  const unsubscribe = onSessionExpired(() => {
-    queryClient.clear();
-    const { pathname, search } = router.state.location;
-    void router.navigate(
-      `/login?expired=1&redirectTo=${encodeURIComponent(`${pathname}${search}`)}`,
-    );
-  });
+  const store = createAppStore({ queryClient });
+  const unsubscribe = wireSessionEvents({ router, queryClient, store });
   onTestFinished(() => {
     unsubscribe();
   });
@@ -49,11 +46,13 @@ export async function renderApp(path: string, { as }: RenderAppOptions = {}) {
     <StrictMode>
       <ThemeProvider storageKey={null}>
         <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
+          <ReduxProvider store={store}>
+            <RouterProvider router={router} />
+          </ReduxProvider>
         </QueryClientProvider>
       </ThemeProvider>
     </StrictMode>,
   );
   const location = () => `${router.state.location.pathname}${router.state.location.search}`;
-  return { router, user, queryClient, location };
+  return { router, user, queryClient, store, location };
 }
