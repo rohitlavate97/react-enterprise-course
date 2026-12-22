@@ -4,47 +4,18 @@ import {
   createEmployee,
   draftFromEmployee,
   emptyDraft,
-  hasErrors,
   nextEmployeeCode,
-  validateDraft,
 } from '@/features/employees/model/draft';
 import { buildEmployee } from '@/test/factories';
 
 const validDraft = {
   ...emptyDraft('2026-12-21'),
-  firstName: '  Kavya ',
+  // Already validated and normalised by employeeDraftSchema.
+  firstName: 'Kavya',
   lastName: 'Iyer',
-  email: ' Kavya.Iyer@PeopleDesk.dev ',
+  email: 'kavya.iyer@peopledesk.dev',
   designation: 'Data Analyst',
 };
-
-describe('validateDraft', () => {
-  it('accepts a complete draft', () => {
-    expect(hasErrors(validateDraft(validDraft))).toBe(false);
-  });
-
-  it('reports every missing required field', () => {
-    expect(validateDraft({ ...emptyDraft('2026-12-21'), dateOfJoining: '' })).toEqual({
-      firstName: 'First name is required.',
-      lastName: 'Last name is required.',
-      email: 'E-mail is required.',
-      designation: 'Designation is required.',
-      dateOfJoining: 'Joining date is required.',
-    });
-  });
-
-  it('treats whitespace-only values as missing', () => {
-    expect(validateDraft({ ...validDraft, firstName: '   ' }).firstName).toBe(
-      'First name is required.',
-    );
-  });
-
-  it('rejects a malformed e-mail', () => {
-    expect(validateDraft({ ...validDraft, email: 'kavya@' }).email).toBe(
-      'Enter a valid e-mail address.',
-    );
-  });
-});
 
 describe('nextEmployeeCode', () => {
   it('continues from the highest existing code', () => {
@@ -62,7 +33,7 @@ describe('nextEmployeeCode', () => {
 });
 
 describe('createEmployee', () => {
-  it('normalises the draft and assigns id, code and manager', () => {
+  it('copies the draft and assigns id, code and manager', () => {
     const employee = createEmployee(
       validDraft,
       [buildEmployee({ employeeCode: 'EMP-1101' })],
@@ -85,7 +56,7 @@ describe('applyDraft', () => {
       employeeCode: 'EMP-1042',
       designation: 'Engineer',
     });
-    const updated = applyDraft(original, { ...draftFromEmployee(original), designation: ' Lead ' });
+    const updated = applyDraft(original, { ...draftFromEmployee(original), designation: 'Lead' });
     expect(updated).toMatchObject({ id: 'e-1', employeeCode: 'EMP-1042', designation: 'Lead' });
     expect(updated).not.toBe(original); // a new object
     expect(original.designation).toBe('Engineer'); // original untouched

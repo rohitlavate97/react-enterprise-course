@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { EMPLOYEES } from '@/features/employees/data/employees.mock';
 import { EmployeeDirectoryPage } from '@/features/employees/EmployeeDirectoryPage';
 import { mockFetch } from '@/test/mockFetch';
+import { completeOnboardingSteps } from '@/test/onboarding';
 
 /** Integration tests: the real page, its state, and every child it owns. */
 describe('EmployeeDirectoryPage – add, edit, delete', () => {
@@ -101,5 +102,41 @@ describe('EmployeeDirectoryPage – add, edit, delete', () => {
     await user.click(screen.getByRole('button', { name: 'Delete 1 employee' }));
 
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
+  });
+});
+
+describe('EmployeeDirectoryPage – Phase 07 forms', () => {
+  beforeEach(() => {
+    mockFetch({ body: EMPLOYEES });
+  });
+
+  it('rejects an e-mail that another employee already uses', async () => {
+    const user = userEvent.setup();
+    render(<EmployeeDirectoryPage />);
+    await user.click(await screen.findByRole('button', { name: 'Add employee' }));
+    const form = screen.getByRole('form', { name: 'Add employee' });
+    const taken = EMPLOYEES[0]?.email.toUpperCase() ?? '';
+
+    await user.type(within(form).getByRole('textbox', { name: 'First name' }), 'Kavya');
+    await user.type(within(form).getByRole('textbox', { name: 'Last name' }), 'Iyer');
+    await user.type(within(form).getByRole('textbox', { name: 'E-mail' }), taken);
+    await user.type(within(form).getByRole('textbox', { name: 'Designation' }), 'Analyst');
+    await user.click(within(form).getByRole('button', { name: 'Add employee' }));
+
+    expect(
+      await within(form).findByText('Another employee already uses this e-mail address.'),
+    ).toBeInTheDocument();
+  });
+
+  it('onboards a new hire through the wizard', async () => {
+    const user = userEvent.setup();
+    render(<EmployeeDirectoryPage />);
+    await user.click(await screen.findByRole('button', { name: 'Onboard new hire' }));
+    const form = await completeOnboardingSteps(user);
+    await user.click(within(form).getByRole('button', { name: 'Complete onboarding' }));
+
+    const table = await screen.findByRole('table', { name: 'All employees' });
+    expect(within(table).getByText('Kavya Iyer')).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Onboard new hire' })).not.toBeInTheDocument();
   });
 });

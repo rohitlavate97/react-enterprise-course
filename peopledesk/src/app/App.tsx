@@ -3,6 +3,7 @@ import { ConfigContext } from '@/app/ConfigContext';
 import type { AppConfig } from '@/config/env';
 import { DevLab } from '@/dev/DevLab';
 import { EmployeeDirectoryPage } from '@/features/employees/EmployeeDirectoryPage';
+import { InvitePanel } from '@/features/invites/InvitePanel';
 import { EnvironmentBanner } from '@/shared/components/EnvironmentBanner';
 import { AppHeader } from '@/shared/layout/AppHeader';
 import { AppShell } from '@/shared/layout/AppShell';
@@ -29,7 +30,10 @@ export function App({ config }: AppProps) {
           header={<AppHeader appName={config.appName} userName="Rohit" userRole="HR Admin" />}
           sidebar={<Sidebar activeHref="/employees" />}
         >
-          <EmployeeDirectoryPage />
+          <div className="space-y-8">
+            <EmployeeDirectoryPage />
+            <InvitePanel />
+          </div>
           {import.meta.env.DEV && <DevLab />}
         </AppShell>
 

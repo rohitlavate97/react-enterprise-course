@@ -26,7 +26,7 @@ describe('EmployeeRow', () => {
   it('shows the employee details', () => {
     renderRow();
     expect(screen.getByText('Asha Kulkarni')).toBeInTheDocument();
-    expect(screen.getByText('EMP-TEST')).toBeInTheDocument();
+    expect(screen.getByText('EMP-9999')).toBeInTheDocument();
     expect(screen.getByText('Engineering')).toBeInTheDocument();
     expect(screen.getByText('Active')).toBeInTheDocument();
   });

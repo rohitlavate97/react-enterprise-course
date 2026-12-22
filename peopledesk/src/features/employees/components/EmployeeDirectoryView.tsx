@@ -5,6 +5,8 @@ import { EmployeeEditor, type EditorMode } from '@/features/employees/components
 import { EmployeeStats } from '@/features/employees/components/EmployeeStats';
 import { EmployeeTable } from '@/features/employees/components/EmployeeTable';
 import { EmployeeTableSkeleton } from '@/features/employees/components/EmployeeTableSkeleton';
+import { OnboardingWizard } from '@/features/onboarding/OnboardingWizard';
+import { toEmployeeDraft } from '@/features/onboarding/onboardingSchema';
 import { SelectionBar } from '@/features/employees/components/SelectionBar';
 import type { EmployeeDraft } from '@/features/employees/model/draft';
 import type { Employee } from '@/features/employees/model/employee';
@@ -31,6 +33,9 @@ import { useLocalStorage } from '@/shared/hooks/useLocalStorage';
 import type { LoadState } from '@/shared/types/loadState';
 import { formatDate } from '@/shared/utils/format';
 
+/** What the panel above the table shows: the editor or the onboarding wizard. */
+type PanelMode = EditorMode | { kind: 'onboard' };
+
 interface EmployeeDirectoryViewProps {
   state: LoadState<readonly Employee[]>;
   asOf: string;
@@ -50,7 +55,7 @@ export function EmployeeDirectoryView({
   mutations,
 }: EmployeeDirectoryViewProps) {
   // Hooks first, before any early return (Rules of Hooks, Phase 06).
-  const [editing, setEditing] = useState<EditorMode | null>(null);
+  const [editing, setEditing] = useState<PanelMode | null>(null);
 
   const employees = state.status === 'success' ? state.data : [];
   // Derived guard: if the employee being edited no longer exists (deleted),
@@ -60,9 +65,16 @@ export function EmployeeDirectoryView({
       ? null
       : editing;
 
+  // Derived: e-mails of everyone except the employee being edited.
+  const takenEmails = new Set(
+    employees
+      .filter((employee) => editorMode?.kind !== 'edit' || employee.id !== editorMode.employee.id)
+      .map((employee) => employee.email.toLowerCase()),
+  );
+
   function handleSave(draft: EmployeeDraft) {
     if (!mutations || !editorMode) return;
-    if (editorMode.kind === 'add') {
+    if (editorMode.kind !== 'edit') {
       mutations.onCreate(draft);
     } else {
       mutations.onUpdate(editorMode.employee.id, draft);
@@ -76,31 +88,58 @@ export function EmployeeDirectoryView({
       description={`Directory as of ${formatDate(asOf)}`}
       actions={
         mutations && (
-          <Button
-            disabled={state.status !== 'success'}
-            onClick={() => {
-              setEditing({ kind: 'add' });
-            }}
-          >
-            Add employee
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              disabled={state.status !== 'success'}
+              onClick={() => {
+                setEditing({ kind: 'onboard' });
+              }}
+            >
+              Onboard new hire
+            </Button>
+            <Button
+              disabled={state.status !== 'success'}
+              onClick={() => {
+                setEditing({ kind: 'add' });
+              }}
+            >
+              Add employee
+            </Button>
+          </div>
         )
       }
     />
   );
 
-  const editor = mutations && editorMode && (
-    <EmployeeEditor
-      // A new key per target: switching from Asha to Rahul starts a fresh draft (Phase 04).
-      key={editorMode.kind === 'edit' ? editorMode.employee.id : 'new'}
-      mode={editorMode}
-      today={asOf}
-      onSave={handleSave}
-      onCancel={() => {
-        setEditing(null);
-      }}
-    />
-  );
+  const closePanel = () => {
+    setEditing(null);
+  };
+
+  const editor =
+    mutations &&
+    editorMode &&
+    (editorMode.kind === 'onboard' ? (
+      <OnboardingWizard
+        today={asOf}
+        takenEmails={takenEmails}
+        onComplete={(data) => {
+          // Documents and contacts would go to their own services (Phase 10).
+          handleSave(toEmployeeDraft(data));
+        }}
+        onCancel={closePanel}
+      />
+    ) : (
+      <EmployeeEditor
+        // A new key per target: switching from Asha to Rahul starts a fresh draft (Phase 04).
+        key={editorMode.kind === 'edit' ? editorMode.employee.id : 'new'}
+        mode={editorMode}
+        today={asOf}
+        takenEmails={takenEmails}
+        onSave={handleSave}
+        onCancel={closePanel}
+      />
+    ));
 
   if (state.status === 'loading') {
     return (

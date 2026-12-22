@@ -2,7 +2,7 @@
 
 Project 1 of the React Scratch-to-Enterprise course: an employee management system.
 
-Status: **Phase 06** – loads employees from a mock API with loading, error and retry states; reducer-based store; custom hooks (fetch, debounce, localStorage, keyboard shortcut); config context.
+Status: **Phase 07 – complete** – directory with mock API, Zod-validated editor (React Hook Form), four-step onboarding wizard (field array, dependent field, file upload) and an invite form built with React 19 Actions.
 
 ## Requirements
 

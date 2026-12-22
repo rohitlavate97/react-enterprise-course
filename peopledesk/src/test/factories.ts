@@ -7,7 +7,7 @@ import type { Employee } from '@/features/employees/model/employee';
 export function buildEmployee(overrides: Partial<Employee> = {}): Employee {
   return {
     id: 'e-test',
-    employeeCode: 'EMP-TEST',
+    employeeCode: 'EMP-9999',
     firstName: 'Test',
     lastName: 'Employee',
     email: 'test.employee@peopledesk.dev',
