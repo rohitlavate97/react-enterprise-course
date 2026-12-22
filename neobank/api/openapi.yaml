@@ -1,0 +1,151 @@
+openapi: 3.1.0
+info:
+  title: NeoBank API
+  version: 1.0.0
+  description: >
+    Contract for the NeoBank front end (Phase 13 foundation: accounts and
+    transactions). Course API conventions: /api/v1 base path, camelCase JSON,
+    ISO-8601 dates, money as { amount: "<decimal string>", currency }, never a
+    float; RFC 9457 Problem Details; Spring Data PagedModel pagination (0-based
+    page). All money movement is simulated.
+servers:
+  - url: /api/v1
+paths:
+  /accounts:
+    get:
+      summary: The customer's accounts with balances
+      responses:
+        '200':
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Account' }
+  /accounts/{accountId}/transactions:
+    get:
+      summary: One account's transactions, newest first (paged)
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - {
+            name: size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
+        - name: direction
+          in: query
+          schema: { $ref: '#/components/schemas/Direction' }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: One page of transactions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagedTransactions' }
+        '404':
+          description: No such account
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+components:
+  schemas:
+    Currency: { type: string, enum: [INR, USD] }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^-?\d+(\.\d{1,2})?$'
+          description: Decimal string with at most two fraction digits, e.g. "1250.50"
+        currency: { $ref: '#/components/schemas/Currency' }
+    AccountBase:
+      type: object
+      required: [id, name, maskedNumber, balance, currency]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        maskedNumber: { type: string, description: 'Last four digits only, e.g. "•••• 4821"' }
+        balance: { $ref: '#/components/schemas/Money' }
+        currency: { $ref: '#/components/schemas/Currency' }
+    SavingsAccount:
+      allOf:
+        - $ref: '#/components/schemas/AccountBase'
+        - type: object
+          required: [type, interestRatePercent]
+          properties:
+            type: { type: string, enum: [SAVINGS] }
+            interestRatePercent: { type: string, description: 'Decimal string, e.g. "3.50"' }
+    CurrentAccount:
+      allOf:
+        - $ref: '#/components/schemas/AccountBase'
+        - type: object
+          required: [type, overdraftLimit]
+          properties:
+            type: { type: string, enum: [CURRENT] }
+            overdraftLimit: { $ref: '#/components/schemas/Money' }
+    CreditCardAccount:
+      allOf:
+        - $ref: '#/components/schemas/AccountBase'
+        - type: object
+          required: [type, creditLimit, paymentDueDate]
+          properties:
+            type: { type: string, enum: [CREDIT_CARD] }
+            creditLimit: { $ref: '#/components/schemas/Money' }
+            paymentDueDate: { type: string, format: date }
+    Account:
+      oneOf:
+        - $ref: '#/components/schemas/SavingsAccount'
+        - $ref: '#/components/schemas/CurrentAccount'
+        - $ref: '#/components/schemas/CreditCardAccount'
+      discriminator:
+        propertyName: type
+        # Without a mapping, OpenAPI uses the SCHEMA NAMES as discriminator
+        # values ("SavingsAccount"), which contradicts type: SAVINGS and made
+        # every generated account type `never` (Phase 13 finding).
+        mapping:
+          SAVINGS: '#/components/schemas/SavingsAccount'
+          CURRENT: '#/components/schemas/CurrentAccount'
+          CREDIT_CARD: '#/components/schemas/CreditCardAccount'
+    Direction: { type: string, enum: [DEBIT, CREDIT] }
+    TransactionStatus: { type: string, enum: [PENDING, POSTED, FAILED] }
+    Category:
+      type: string
+      enum: [SALARY, RENT, GROCERIES, UTILITIES, TRANSFER, CARD_PAYMENT, OTHER]
+    Transaction:
+      type: object
+      required: [id, accountId, bookedAt, description, direction, amount, status, category]
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        bookedAt: { type: string, format: date-time }
+        description: { type: string }
+        direction: { $ref: '#/components/schemas/Direction' }
+        amount: { $ref: '#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/TransactionStatus' }
+        category: { $ref: '#/components/schemas/Category' }
+        failureReason: { type: string, description: Present only when status is FAILED }
+    PageMetadata:
+      type: object
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size: { type: integer }
+        number: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    PagedTransactions:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        traceId: { type: string }
