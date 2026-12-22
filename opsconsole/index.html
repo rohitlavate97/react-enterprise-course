@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="OpsConsole – operations admin dashboard" />
+    <title>OpsConsole</title>
+    <!--
+      Apply the saved theme before the first paint, so dark-mode users never see
+      a white flash while React loads. Keep in sync with shared/theme/theme.ts.
+      A strict Content-Security-Policy must allow this script by its hash.
+    -->
+    <script>
+      try {
+        var saved = localStorage.getItem('opsconsole:theme');
+        var dark =
+          saved === 'dark' ||
+          (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <noscript>OpsConsole needs JavaScript enabled to run.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
