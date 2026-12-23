@@ -25,6 +25,8 @@ export interface Formatters {
   /** "3.50" (a percentage as a decimal string) → 3.5% */
   percent(decimal: string): string;
   number(n: number): string;
+  /** 2.4 MB, 812 kB: decimal units, like operating systems show them. */
+  fileSize(bytes: number): string;
 }
 
 const cache = new Map<string, Formatters>();
@@ -73,6 +75,9 @@ export function getFormatters(locale: string, timeZone = BANK_TIME_ZONE): Format
     maximumFractionDigits: 2,
   });
   const numberFormat = new Intl.NumberFormat(locale);
+  const sizeFormats = (['byte', 'kilobyte', 'megabyte'] as const).map(
+    (unit) => new Intl.NumberFormat(locale, { style: 'unit', unit, maximumFractionDigits: 1 }),
+  );
 
   const formatters: Formatters = {
     locale,
@@ -98,6 +103,10 @@ export function getFormatters(locale: string, timeZone = BANK_TIME_ZONE): Format
     },
     percent: (decimal) => percentFormat.format(Number(decimal) / 100),
     number: (n) => numberFormat.format(n),
+    fileSize: (bytes) => {
+      const index = bytes < 1000 ? 0 : bytes < 1_000_000 ? 1 : 2;
+      return sizeFormats[index]?.format(bytes / 1000 ** index) ?? `${String(bytes)} B`;
+    },
   };
   cache.set(key, formatters);
   return formatters;

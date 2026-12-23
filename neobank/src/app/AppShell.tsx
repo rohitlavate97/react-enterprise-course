@@ -6,12 +6,24 @@ import { TransferContext } from '@/features/transfers/TransferContext';
 import { TransferDialog } from '@/features/transfers/TransferDialog';
 import { RouteFocus } from '@/app/RouteFocus';
 import { Settings } from '@/app/Settings';
+import { LiveStatus } from '@/realtime/LiveStatus';
+import { useLiveUpdates } from '@/realtime/useLiveUpdates';
+import { NotificationBell } from '@/shared/notifications/NotificationBell';
+import { Toaster } from '@/shared/notifications/Toaster';
 import { Button } from '@/shared/ui/Button';
 import { cn } from '@/shared/ui/cn';
 import { SendIcon } from '@/shared/ui/icons';
 
+const NAV = [
+  { to: '/', key: 'nav.overview' },
+  { to: '/activity', key: 'nav.activity' },
+  { to: '/documents', key: 'nav.documents' },
+  { to: '/status', key: 'nav.status' },
+] as const;
+
 export function AppShell() {
   const { t } = useTranslation();
+  const live = useLiveUpdates();
   const [transfer, setTransfer] = useState<{ open: boolean; from: AccountId | undefined }>({
     open: false,
     from: undefined,
@@ -46,25 +58,29 @@ export function AppShell() {
               {t('app.name')}
             </span>
             <nav aria-label={t('app.navLabel')} className="mr-auto">
-              <ul className="flex gap-1">
-                <li>
-                  <NavLink
-                    to="/"
-                    end
-                    className={({ isActive }) =>
-                      cn(
-                        'inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium',
-                        isActive
-                          ? 'bg-accent-soft text-accent-soft-fg'
-                          : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
-                      )
-                    }
-                  >
-                    {t('nav.overview')}
-                  </NavLink>
-                </li>
+              <ul className="flex flex-wrap gap-1">
+                {NAV.map(({ to, key }) => (
+                  <li key={to}>
+                    <NavLink
+                      to={to}
+                      end={to === '/'}
+                      className={({ isActive }) =>
+                        cn(
+                          'inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium',
+                          isActive
+                            ? 'bg-accent-soft text-accent-soft-fg'
+                            : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
+                        )
+                      }
+                    >
+                      {t(key)}
+                    </NavLink>
+                  </li>
+                ))}
               </ul>
             </nav>
+            <LiveStatus status={live} />
+            <NotificationBell />
             <Settings />
             <Button
               onClick={() => {
@@ -83,6 +99,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <Toaster />
       <TransferDialog
         open={transfer.open}
         presetAccountId={transfer.from}

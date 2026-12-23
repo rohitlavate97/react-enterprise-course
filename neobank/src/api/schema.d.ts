@@ -240,6 +240,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stream/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live events for the signed-in customer (Server-Sent Events)
+         * @description text/event-stream. Each message has an id (send it back as Last-Event-ID on reconnect to receive what was missed), an event name equal to LiveEvent.type, and JSON data matching LiveEvent.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The same, for clients that cannot set headers (a new EventSource) */
+                    lastEventId?: string;
+                };
+                header?: {
+                    "Last-Event-ID"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description An open event stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": components["schemas"]["LiveEvent"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{accountId}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly statement as a PDF (generated on the server) */
+        get: {
+            parameters: {
+                query: {
+                    month: string;
+                };
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The statement; Content-Disposition carries the file name */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description No such account or month */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kyc/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload an identity or address document for review (max 5 MB = 5,000,000 bytes; PDF, JPEG, PNG) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        documentType: components["schemas"]["DocumentType"];
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Received and queued for review */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KycDocument"];
+                    };
+                };
+                /** @description File too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not a PDF, JPEG or PNG (checked by content, not by name) */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's security and activity log, newest first (cursor-paged) */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    action?: components["schemas"]["AuditAction"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of events; nextCursor is absent on the last page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -374,6 +569,79 @@ export interface components {
             reference?: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        LiveEvent: components["schemas"]["TransactionCreatedEvent"] | components["schemas"]["TransferUpdatedEvent"] | components["schemas"]["BalanceUpdatedEvent"];
+        TransactionCreatedEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "transaction.created";
+            transaction: components["schemas"]["Transaction"];
+        };
+        TransferUpdatedEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "transfer.updated";
+            transferId: string;
+            transactionId: string;
+            accountId: string;
+            status: components["schemas"]["TransferStatus"];
+            failureReason?: string;
+        };
+        BalanceUpdatedEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "balance.updated";
+            accountId: string;
+            balance: components["schemas"]["Money"];
+        };
+        /** @enum {string} */
+        DocumentType: "PROOF_OF_ADDRESS" | "PROOF_OF_IDENTITY";
+        KycDocument: {
+            id: string;
+            documentType: components["schemas"]["DocumentType"];
+            fileName: string;
+            sizeBytes: number;
+            /** @enum {string} */
+            status: "IN_REVIEW" | "ACCEPTED" | "REJECTED";
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        /** @enum {string} */
+        AuditAction: "SIGNED_IN" | "TRANSFER_CREATED" | "DOCUMENT_UPLOADED" | "STATEMENT_DOWNLOADED" | "SETTINGS_CHANGED";
+        AuditEvent: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            action: components["schemas"]["AuditAction"];
+            summary: string;
+            /** @description Partly masked, e.g. "103.21.xxx.xxx" */
+            ipAddress: string;
+            device: string;
+            location?: string;
+        };
+        AuditPage: {
+            items: components["schemas"]["AuditEvent"][];
+            nextCursor?: string;
+        };
+        /** @description One message on the /ws/network-status WebSocket, about once a second */
+        NetworkSample: {
+            /** @enum {string} */
+            type: "sample";
+            /** Format: date-time */
+            at: string;
+            rails: {
+                /** @enum {string} */
+                rail: "UPI" | "IMPS" | "NEFT" | "CARD";
+                successRatePercent: number;
+                p95LatencyMs: number;
+                perMinute: number;
+            }[];
         };
     };
     responses: never;

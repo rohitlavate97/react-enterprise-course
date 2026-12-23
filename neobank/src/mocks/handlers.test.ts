@@ -60,3 +60,18 @@ describe('mock bank: insights', () => {
     expect(transfers?.total.amount).toBe('10500.00');
   });
 });
+
+describe('mock bank: statement PDF', () => {
+  it('writes only characters the standard PDF font can show', async () => {
+    const { toPdfText } = await import('@/mocks/pdf');
+    expect(toPdfText('Everyday Savings •••• 4821 – ₹1,500')).toBe(
+      'Everyday Savings **** 4821 - INR 1,500',
+    );
+    const response = await fetch(`${API}/accounts/acc-1001/statements?month=2026-11`);
+    expect(response.headers.get('Content-Type')).toBe('application/pdf');
+    const text = new TextDecoder().decode(await response.arrayBuffer());
+    expect(text.startsWith('%PDF-1.4')).toBe(true);
+    expect(text).toContain('(Everyday Savings **** 4821 - 2026-11) Tj');
+    expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+  });
+});

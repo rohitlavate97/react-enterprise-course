@@ -5,7 +5,10 @@ info:
   description: >
     Contract for the NeoBank front end. Phase 13: accounts and transactions.
     Phase 14: server-side sort and status filter, insights, beneficiaries,
-    transfers (Idempotency-Key). Course API conventions: /api/v1 base path, camelCase JSON,
+    transfers (Idempotency-Key). Phase 15: live events (SSE), KYC upload,
+    statement download, audit log. Payment-network metrics use a WebSocket
+    (/ws/network-status), outside OpenAPI's scope; see LiveEvent and
+    NetworkSample for their message schemas. Course API conventions: /api/v1 base path, camelCase JSON,
     ISO-8601 dates, money as { amount: "<decimal string>", currency }, never a
     float; RFC 9457 Problem Details; Spring Data PagedModel pagination (0-based
     page). All money movement is simulated.
@@ -120,6 +123,95 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /stream/events:
+    get:
+      summary: Live events for the signed-in customer (Server-Sent Events)
+      description: >
+        text/event-stream. Each message has an id (send it back as Last-Event-ID
+        on reconnect to receive what was missed), an event name equal to
+        LiveEvent.type, and JSON data matching LiveEvent.
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          schema: { type: string }
+        - name: lastEventId
+          in: query
+          description: The same, for clients that cannot set headers (a new EventSource)
+          schema: { type: string }
+      responses:
+        '200':
+          description: An open event stream
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/LiveEvent' }
+  /accounts/{accountId}/statements:
+    get:
+      summary: Monthly statement as a PDF (generated on the server)
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+        - name: month
+          in: query
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}$' }
+      responses:
+        '200':
+          description: The statement; Content-Disposition carries the file name
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404':
+          description: No such account or month
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /kyc/documents:
+    post:
+      summary: Upload an identity or address document for review (max 5 MB = 5,000,000 bytes; PDF, JPEG, PNG)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [documentType, file]
+              properties:
+                documentType: { $ref: '#/components/schemas/DocumentType' }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Received and queued for review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KycDocument' }
+        '413':
+          description: File too large
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '415':
+          description: Not a PDF, JPEG or PNG (checked by content, not by name)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /audit-events:
+    get:
+      summary: The customer's security and activity log, newest first (cursor-paged)
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 20 },
+          }
+        - name: action
+          in: query
+          schema: { $ref: '#/components/schemas/AuditAction' }
+      responses:
+        '200':
+          description: One page of events; nextCursor is absent on the last page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditPage' }
 components:
   schemas:
     Currency: { type: string, enum: [INR, USD] }
@@ -274,3 +366,85 @@ components:
         amount: { $ref: '#/components/schemas/Money' }
         reference: { type: string }
         createdAt: { type: string, format: date-time }
+    LiveEvent:
+      oneOf:
+        - $ref: '#/components/schemas/TransactionCreatedEvent'
+        - $ref: '#/components/schemas/TransferUpdatedEvent'
+        - $ref: '#/components/schemas/BalanceUpdatedEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          transaction.created: '#/components/schemas/TransactionCreatedEvent'
+          transfer.updated: '#/components/schemas/TransferUpdatedEvent'
+          balance.updated: '#/components/schemas/BalanceUpdatedEvent'
+    TransactionCreatedEvent:
+      type: object
+      required: [type, transaction]
+      properties:
+        type: { type: string, enum: [transaction.created] }
+        transaction: { $ref: '#/components/schemas/Transaction' }
+    TransferUpdatedEvent:
+      type: object
+      required: [type, transferId, transactionId, accountId, status]
+      properties:
+        type: { type: string, enum: [transfer.updated] }
+        transferId: { type: string }
+        transactionId: { type: string }
+        accountId: { type: string }
+        status: { $ref: '#/components/schemas/TransferStatus' }
+        failureReason: { type: string }
+    BalanceUpdatedEvent:
+      type: object
+      required: [type, accountId, balance]
+      properties:
+        type: { type: string, enum: [balance.updated] }
+        accountId: { type: string }
+        balance: { $ref: '#/components/schemas/Money' }
+    DocumentType: { type: string, enum: [PROOF_OF_ADDRESS, PROOF_OF_IDENTITY] }
+    KycDocument:
+      type: object
+      required: [id, documentType, fileName, sizeBytes, status, uploadedAt]
+      properties:
+        id: { type: string }
+        documentType: { $ref: '#/components/schemas/DocumentType' }
+        fileName: { type: string }
+        sizeBytes: { type: integer }
+        status: { type: string, enum: [IN_REVIEW, ACCEPTED, REJECTED] }
+        uploadedAt: { type: string, format: date-time }
+    AuditAction:
+      type: string
+      enum: [SIGNED_IN, TRANSFER_CREATED, DOCUMENT_UPLOADED, STATEMENT_DOWNLOADED, SETTINGS_CHANGED]
+    AuditEvent:
+      type: object
+      required: [id, occurredAt, action, summary, ipAddress, device]
+      properties:
+        id: { type: string }
+        occurredAt: { type: string, format: date-time }
+        action: { $ref: '#/components/schemas/AuditAction' }
+        summary: { type: string }
+        ipAddress: { type: string, description: 'Partly masked, e.g. "103.21.xxx.xxx"' }
+        device: { type: string }
+        location: { type: string }
+    AuditPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
+        nextCursor: { type: string }
+    NetworkSample:
+      type: object
+      description: One message on the /ws/network-status WebSocket, about once a second
+      required: [type, at, rails]
+      properties:
+        type: { type: string, enum: [sample] }
+        at: { type: string, format: date-time }
+        rails:
+          type: array
+          items:
+            type: object
+            required: [rail, successRatePercent, p95LatencyMs, perMinute]
+            properties:
+              rail: { type: string, enum: [UPI, IMPS, NEFT, CARD] }
+              successRatePercent: { type: number }
+              p95LatencyMs: { type: integer }
+              perMinute: { type: integer }

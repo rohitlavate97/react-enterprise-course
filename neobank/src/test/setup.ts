@@ -1,9 +1,12 @@
+import './eventSourcePolyfill';
 import '@testing-library/jest-dom/vitest';
 import './dialogPolyfill';
 import './popoverPolyfill';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { resetDb } from '@/mocks/data';
+import { resetLive } from '@/mocks/live';
+import { resetNotifications } from '@/shared/notifications/notificationStore';
 import { server } from '@/mocks/node';
 
 // jsdom has no ResizeObserver; Recharts' responsive charts need one. A no-op
@@ -28,6 +31,8 @@ afterEach(() => {
   server.resetHandlers();
   localStorage.clear();
   resetDb();
+  resetLive();
+  resetNotifications();
   document.documentElement.className = '';
   document.documentElement.lang = '';
 });

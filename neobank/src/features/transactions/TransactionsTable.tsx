@@ -16,6 +16,7 @@ import type { Account } from '@/domain/account';
 import type { Transaction } from '@/domain/transaction';
 import { transactionsQuery } from '@/features/accounts/queries';
 import { ColumnMenu } from '@/features/transactions/ColumnMenu';
+import { ExportMenu } from '@/features/transactions/ExportMenu';
 import {
   PAGE_SIZES,
   toTransactionQuery,
@@ -315,6 +316,7 @@ export function TransactionsTable({ account }: { account: Account }) {
           {isUpdating ? t('tx.updating') : t('tx.showing', { from, to, total })}
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          <ExportMenu account={account} query={toTransactionQuery(search)} />
           <ColumnMenu
             label={t('tx.columns')}
             columns={table

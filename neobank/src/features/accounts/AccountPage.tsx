@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { availableToSpend } from '@/domain/account';
 import { AccountDetail } from '@/features/accounts/AccountCard';
 import { accountsQuery } from '@/features/accounts/queries';
+import { StatementDownload } from '@/features/accounts/StatementDownload';
 import { TransactionsTable } from '@/features/transactions/TransactionsTable';
 import { useTransfer } from '@/features/transfers/TransferContext';
 import { useFormatters } from '@/shared/i18n/LocaleContext';
@@ -82,6 +83,10 @@ export function AccountPage() {
         <p className="text-sm font-medium sm:self-end sm:text-right">
           {t('account.available', { amount: format.money(availableToSpend(account)) })}
         </p>
+      </Card>
+      <Card className="flex flex-col gap-2 p-5">
+        <h2 className="text-base font-semibold">{t('statement.title')}</h2>
+        <StatementDownload accountId={account.id} />
       </Card>
       {/* key: a different account starts with fresh table state. */}
       <TransactionsTable key={account.id} account={account} />

@@ -4,6 +4,8 @@ type AccountDto = components['schemas']['Account'];
 type TransactionDto = components['schemas']['Transaction'];
 type BeneficiaryDto = components['schemas']['Beneficiary'];
 type TransferDto = components['schemas']['Transfer'];
+type AuditEventDto = components['schemas']['AuditEvent'];
+type KycDocumentDto = components['schemas']['KycDocument'];
 
 /** Demo ledger. All money movement in NeoBank is simulated. */
 export const ACCOUNTS: AccountDto[] = [
@@ -117,6 +119,45 @@ export const BENEFICIARIES: BeneficiaryDto[] = [
 /** The "today" the demo data is anchored to. */
 export const MOCK_TODAY = '2026-12-21';
 
+const AUDIT_SEED: Pick<AuditEventDto, 'action' | 'summary' | 'device' | 'location'>[] = [
+  { action: 'SIGNED_IN', summary: 'Signed in', device: 'Chrome on Windows', location: 'Pune, IN' },
+  {
+    action: 'TRANSFER_CREATED',
+    summary: 'Transfer of INR 1500.00 to Sneha Patil',
+    device: 'NeoBank app on Android',
+    location: 'Kolhapur, IN',
+  },
+  {
+    action: 'STATEMENT_DOWNLOADED',
+    summary: 'Downloaded the statement for Everyday Savings',
+    device: 'Chrome on Windows',
+    location: 'Pune, IN',
+  },
+  {
+    action: 'SETTINGS_CHANGED',
+    summary: 'Changed notification settings',
+    device: 'Safari on iPhone',
+    location: 'Mumbai, IN',
+  },
+];
+
+/** 45 events, one every 16 hours back from 21 Dec, newest first. */
+function buildAudit(): AuditEventDto[] {
+  const newest = Date.UTC(2026, 11, 21, 8, 0);
+  return Array.from({ length: 45 }, (_, i) => {
+    const seed = AUDIT_SEED[i % AUDIT_SEED.length] ?? AUDIT_SEED[0];
+    return {
+      id: `ae-${String(1000 - i)}`,
+      occurredAt: new Date(newest - i * 16 * 3_600_000).toISOString(),
+      ipAddress: `103.21.${String(40 + (i % 7))}.xxx`,
+      action: seed?.action ?? 'SIGNED_IN',
+      summary: seed?.summary ?? 'Signed in',
+      device: seed?.device ?? 'Unknown device',
+      ...(seed?.location !== undefined && { location: seed.location }),
+    };
+  });
+}
+
 function createDb() {
   return {
     accounts: structuredClone(ACCOUNTS),
@@ -124,6 +165,9 @@ function createDb() {
     beneficiaries: structuredClone(BENEFICIARIES),
     /** Idempotency-Key → the request body it was first used with, and the result. */
     transfers: new Map<string, { body: string; transfer: TransferDto }>(),
+    audit: buildAudit(),
+    kycDocuments: [] as KycDocumentDto[],
+    auditSequence: 1000,
   };
 }
 
@@ -132,4 +176,22 @@ export let db = createDb();
 
 export function resetDb(): void {
   db = createDb();
+}
+
+/** Records an audit event, as the real backend does for every sensitive action. */
+export function audit(
+  action: AuditEventDto['action'],
+  summary: string,
+  device = 'Chrome on Windows',
+): void {
+  db.auditSequence += 1;
+  db.audit.unshift({
+    id: `ae-${String(db.auditSequence)}`,
+    occurredAt: new Date().toISOString(),
+    action,
+    summary,
+    ipAddress: '103.21.44.xxx',
+    device,
+    location: 'Pune, IN',
+  });
 }
