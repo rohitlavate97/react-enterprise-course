@@ -3,6 +3,7 @@ import js from '@eslint/js';
 import prettier from 'eslint-config-prettier/flat';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+import storybook from 'eslint-plugin-storybook';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -13,7 +14,14 @@ import tseslint from 'typescript-eslint';
  * 6.0 compatibility package for it, while `tsc` (type-checking) is 7.1.
  */
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'src/api/schema.d.ts', 'public/mockServiceWorker.js']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'storybook-static',
+    '!.storybook',
+    'src/api/schema.d.ts',
+    'public/mockServiceWorker.js',
+  ]),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -36,6 +44,11 @@ export default defineConfig([
       eqeqeq: ['error', 'always'],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
+  },
+  storybook.configs['flat/recommended'],
+  {
+    files: ['**/*.stories.tsx', '.storybook/**/*.{ts,tsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
   { files: ['*.config.{js,ts}'], languageOptions: { globals: globals.node } },
   { files: ['eslint.config.js'], extends: [tseslint.configs.disableTypeChecked] },

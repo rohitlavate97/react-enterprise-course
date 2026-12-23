@@ -6,6 +6,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="NeoBank – retail banking portal (simulated)" />
     <title>NeoBank</title>
+    <!--
+      Before the first paint: apply the saved theme (no white flash for dark-mode
+      users) and the saved language (screen readers pick the right voice at once).
+      Keep in sync with shared/theme/theme.ts and shared/i18n/i18n.ts. A strict
+      Content-Security-Policy must allow this script by its hash (Phase 19).
+    -->
+    <script>
+      try {
+        var saved = localStorage.getItem('neobank:theme');
+        var dark =
+          saved === 'dark' ||
+          (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        var locale = localStorage.getItem('neobank:locale');
+        if (locale === 'en-IN' || locale === 'en-US' || locale === 'hi-IN') {
+          document.documentElement.lang = locale;
+        }
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <noscript>NeoBank needs JavaScript enabled to run.</noscript>

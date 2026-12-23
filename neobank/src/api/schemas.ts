@@ -34,6 +34,16 @@ export const accountDto = z.discriminatedUnion('type', [
   }),
 ]) satisfies z.ZodType<Schemas['Account']>;
 
+export const categoryDto = z.enum([
+  'SALARY',
+  'RENT',
+  'GROCERIES',
+  'UTILITIES',
+  'TRANSFER',
+  'CARD_PAYMENT',
+  'OTHER',
+]) satisfies z.ZodType<Schemas['Category']>;
+
 export const transactionDto = z.object({
   id: z.string(),
   accountId: z.string(),
@@ -42,15 +52,7 @@ export const transactionDto = z.object({
   direction: z.enum(['DEBIT', 'CREDIT']),
   amount: moneyDto,
   status: z.enum(['PENDING', 'POSTED', 'FAILED']),
-  category: z.enum([
-    'SALARY',
-    'RENT',
-    'GROCERIES',
-    'UTILITIES',
-    'TRANSFER',
-    'CARD_PAYMENT',
-    'OTHER',
-  ]),
+  category: categoryDto,
   // exactOptional(): the key may be absent, but if present it is a string.
   // `.optional()` also allows an explicit `undefined`, which the generated
   // type (failureReason?: string) forbids under exactOptionalPropertyTypes.
@@ -67,5 +69,35 @@ export const pagedTransactionsDto = z.object({
   }),
 }) satisfies z.ZodType<Schemas['PagedTransactions']>;
 
+export const insightsDto = z.object({
+  accountId: z.string(),
+  currency: currencyDto,
+  monthly: z.array(
+    z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), moneyIn: moneyDto, moneyOut: moneyDto }),
+  ),
+  byCategory: z.array(z.object({ category: categoryDto, total: moneyDto })),
+}) satisfies z.ZodType<Schemas['AccountInsights']>;
+
+export const beneficiaryDto = z.object({
+  id: z.string(),
+  name: z.string(),
+  bankName: z.string(),
+  maskedAccount: z.string(),
+  currency: currencyDto,
+}) satisfies z.ZodType<Schemas['Beneficiary']>;
+
+export const transferDto = z.object({
+  id: z.string(),
+  status: z.enum(['PENDING', 'COMPLETED', 'FAILED']),
+  fromAccountId: z.string(),
+  beneficiaryId: z.string(),
+  amount: moneyDto,
+  reference: z.string().exactOptional(),
+  createdAt: z.iso.datetime(),
+}) satisfies z.ZodType<Schemas['Transfer']>;
+
 export type AccountDto = z.infer<typeof accountDto>;
 export type TransactionDto = z.infer<typeof transactionDto>;
+export type InsightsDto = z.infer<typeof insightsDto>;
+export type BeneficiaryDto = z.infer<typeof beneficiaryDto>;
+export type TransferDto = z.infer<typeof transferDto>;

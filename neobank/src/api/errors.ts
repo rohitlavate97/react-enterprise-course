@@ -5,6 +5,7 @@ const problemSchema = z.object({
   status: z.number().int(),
   detail: z.string().optional(),
   traceId: z.string().optional(),
+  code: z.string().optional(),
 });
 
 export type ApiErrorKind = 'http' | 'network' | 'invalid-response';
@@ -18,18 +19,21 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status: number;
   readonly traceId: string | undefined;
+  /** Machine-readable business error from Problem.code, e.g. "INSUFFICIENT_FUNDS". */
+  readonly code: string | undefined;
 
   constructor(
     kind: ApiErrorKind,
     message: string,
     status = 0,
     traceId?: string,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { code?: string | undefined },
   ) {
     super(message, options);
     this.kind = kind;
     this.status = status;
     this.traceId = traceId;
+    this.code = options?.code;
   }
 }
 
@@ -41,6 +45,7 @@ export function apiErrorFromResponse(response: Response, body: unknown): ApiErro
         problem.data.detail ?? problem.data.title,
         response.status,
         problem.data.traceId,
+        { code: problem.data.code },
       )
     : new ApiError('http', `The request failed (${String(response.status)}).`, response.status);
 }
@@ -59,5 +64,19 @@ export function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
       },
     );
   }
+  return result.data;
+}
+
+/** Awaits an openapi-fetch call; network failures and non-2xx responses become ApiError. */
+export async function send<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>) {
+  let result: Awaited<typeof request>;
+  try {
+    result = await request;
+  } catch (cause) {
+    throw new ApiError('network', 'Could not reach NeoBank. Check your connection.', 0, undefined, {
+      cause,
+    });
+  }
+  if (!result.response.ok) throw apiErrorFromResponse(result.response, result.error);
   return result.data;
 }

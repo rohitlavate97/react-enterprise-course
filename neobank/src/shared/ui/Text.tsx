@@ -1,10 +1,10 @@
 import type { ComponentPropsWithRef, ElementType } from 'react';
 
 const TONES = {
-  default: 'text-slate-900',
-  muted: 'text-slate-500',
-  danger: 'text-red-700',
-  positive: 'text-emerald-700',
+  default: 'text-fg',
+  muted: 'text-fg-muted',
+  danger: 'text-negative',
+  positive: 'text-positive',
 } as const;
 
 const SIZES = {

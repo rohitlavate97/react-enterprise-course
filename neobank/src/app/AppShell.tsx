@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { NavLink, Outlet } from 'react-router';
+import type { AccountId } from '@/domain/account';
+import { TransferContext } from '@/features/transfers/TransferContext';
+import { TransferDialog } from '@/features/transfers/TransferDialog';
+import { RouteFocus } from '@/app/RouteFocus';
+import { Settings } from '@/app/Settings';
+import { Button } from '@/shared/ui/Button';
+import { cn } from '@/shared/ui/cn';
+import { SendIcon } from '@/shared/ui/icons';
+
+export function AppShell() {
+  const { t } = useTranslation();
+  const [transfer, setTransfer] = useState<{ open: boolean; from: AccountId | undefined }>({
+    open: false,
+    from: undefined,
+  });
+
+  return (
+    <TransferContext
+      value={{
+        openTransfer: (from) => {
+          setTransfer({ open: true, from });
+        },
+      }}
+    >
+      <RouteFocus />
+      {/* First focusable element: keyboard users skip the header (WCAG 2.4.1). */}
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-accent px-4 py-2 font-medium text-accent-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        {t('app.skipLink')}
+      </a>
+      <div className="flex min-h-dvh flex-col">
+        <header className="border-b border-line bg-surface">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+            <span className="flex items-center gap-2 text-lg font-bold text-accent">
+              <span
+                aria-hidden="true"
+                className="grid size-8 place-items-center rounded-lg bg-accent text-sm text-accent-fg"
+              >
+                N
+              </span>
+              {t('app.name')}
+            </span>
+            <nav aria-label={t('app.navLabel')} className="mr-auto">
+              <ul className="flex gap-1">
+                <li>
+                  <NavLink
+                    to="/"
+                    end
+                    className={({ isActive }) =>
+                      cn(
+                        'inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium',
+                        isActive
+                          ? 'bg-accent-soft text-accent-soft-fg'
+                          : 'text-fg-muted hover:bg-surface-muted hover:text-fg',
+                      )
+                    }
+                  >
+                    {t('nav.overview')}
+                  </NavLink>
+                </li>
+              </ul>
+            </nav>
+            <Settings />
+            <Button
+              onClick={() => {
+                setTransfer({ open: true, from: undefined });
+              }}
+            >
+              <SendIcon className="size-4" />
+              {t('transfer.open')}
+            </Button>
+          </div>
+          <p className="bg-warning-soft px-4 py-1.5 text-center text-xs font-medium text-warning">
+            {t('app.simulated')}
+          </p>
+        </header>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+          <Outlet />
+        </main>
+      </div>
+      <TransferDialog
+        open={transfer.open}
+        presetAccountId={transfer.from}
+        onClose={() => {
+          setTransfer((current) => ({ ...current, open: false }));
+        }}
+      />
+    </TransferContext>
+  );
+}

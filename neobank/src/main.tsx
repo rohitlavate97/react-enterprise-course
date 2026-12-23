@@ -1,7 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createBrowserRouter } from 'react-router';
 import { App } from '@/App';
+import { routes } from '@/app/routes';
 import './index.css';
 
 async function start() {
@@ -12,9 +14,10 @@ async function start() {
   const root = document.getElementById('root');
   if (!root) throw new Error('Missing #root element in index.html');
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  const router = createBrowserRouter(routes);
   createRoot(root).render(
     <StrictMode>
-      <App queryClient={queryClient} />
+      <App queryClient={queryClient} router={router} />
     </StrictMode>,
   );
 }

@@ -1,61 +1,63 @@
-import { ACCOUNT_KIND_LABELS, availableToSpend, type Account } from '@/domain/account';
-import { formatMoney } from '@/domain/money';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { availableToSpend, type Account } from '@/domain/account';
 import { assertNever } from '@/shared/assert';
-import { Text } from '@/shared/ui/Text';
-import { useSelectedAccount } from '@/features/accounts/selectedAccount';
+import { useFormatters } from '@/shared/i18n/LocaleContext';
+import { Card } from '@/shared/ui/Card';
+import { cn } from '@/shared/ui/cn';
 
-/** Kind-specific details: TypeScript narrows `account` in each case. */
-function AccountDetail({ account }: { account: Account }) {
+/** Kind-specific line: TypeScript narrows `account` in each case. */
+export function AccountDetail({ account }: { account: Account }) {
+  const { t } = useTranslation();
+  const format = useFormatters();
   switch (account.kind) {
     case 'savings':
-      return <>{`Interest ${account.interestRatePercent}% p.a.`}</>;
+      return t('account.interest', { rate: format.percent(account.interestRatePercent) });
     case 'current':
-      return <>{`Overdraft limit ${formatMoney(account.overdraftLimit)}`}</>;
+      return t('account.overdraft', { amount: format.money(account.overdraftLimit) });
     case 'creditCard':
-      return (
-        <>{`Limit ${formatMoney(account.creditLimit)} · due ${new Date(account.paymentDueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`}</>
-      );
+      return `${t('account.creditLimit', { amount: format.money(account.creditLimit) })} · ${t(
+        'account.paymentDue',
+        { date: format.date(account.paymentDueDate) },
+      )}`;
     default:
       return assertNever(account);
   }
 }
 
+/**
+ * The whole card is one link (one tab stop, one accessible name: the account
+ * name), with the details as plain text inside it. The heading inside a link
+ * keeps the page's heading outline intact.
+ */
 export function AccountCard({ account }: { account: Account }) {
-  const { selectedId, select } = useSelectedAccount();
-  const selected = selectedId === account.id;
+  const { t } = useTranslation();
+  const format = useFormatters();
+  const negative = account.balance.minor < 0n;
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={() => {
-        select(account.id);
-      }}
-      className={`w-full rounded-lg border p-4 text-left transition-colors ${
-        selected
-          ? 'border-brand-600 bg-brand-50'
-          : 'border-slate-200 bg-white hover:border-slate-300'
-      }`}
-    >
-      <Text as="p" size="sm" tone="muted">
-        {`${ACCOUNT_KIND_LABELS[account.kind]} · ${account.maskedNumber}`}
-      </Text>
-      <Text as="h2" size="lg">
-        {account.name}
-      </Text>
-      <Text
-        as="p"
-        size="xl"
-        tone={account.balance.minor < 0n ? 'danger' : 'default'}
-        className="tabular-nums"
-      >
-        {formatMoney(account.balance)}
-      </Text>
-      <Text as="p" size="sm" tone="muted">
+    <Card className="relative flex w-full flex-col gap-2 p-5 transition-shadow focus-within:shadow-lg hover:shadow-lg">
+      <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">
+        {t(`account.kind.${account.kind}`)} · {account.maskedNumber}
+      </p>
+      <h3 className="text-base font-semibold">
+        <Link
+          to={`/accounts/${account.id}`}
+          // The ::after covers the card, so the whole card is clickable while
+          // the link text stays just the name.
+          className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
+        >
+          {account.name}
+        </Link>
+      </h3>
+      <p className={cn('amount text-2xl font-semibold', negative && 'text-negative')}>
+        {format.money(account.balance)}
+      </p>
+      <p className="text-sm text-fg-muted">
         <AccountDetail account={account} />
-      </Text>
-      <Text as="p" size="sm" tone="muted">
-        {`Available ${formatMoney(availableToSpend(account))}`}
-      </Text>
-    </button>
+      </p>
+      <p className="text-sm text-fg-muted">
+        {t('account.available', { amount: format.money(availableToSpend(account)) })}
+      </p>
+    </Card>
   );
 }

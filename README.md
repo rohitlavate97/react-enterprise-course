@@ -2,12 +2,13 @@
 
 Runnable code for the 20-phase course. Each project is a separate folder.
 
-| Folder        | Project                                   | Phases |
-| ------------- | ----------------------------------------- | ------ |
-| `peopledesk/` | PeopleDesk – Employee Management System   | 01–07  |
-| `opsconsole/` | OpsConsole – Enterprise Admin Dashboard   | 08–12  |
-| `neobank/`    | NeoBank – Banking / FinTech Portal        | 13–16  |
-| `my-ekart/`   | My-Ekart – Full-stack E-Commerce          | 17–20  |
+| Folder        | Project                                    | Phases |
+| ------------- | ------------------------------------------ | ------ |
+| `peopledesk/` | PeopleDesk – Employee Management System    | 01–07  |
+| `opsconsole/` | OpsConsole – Enterprise Admin Dashboard    | 08–12  |
+| `neobank/`    | NeoBank – Banking / FinTech Portal         | 13–16  |
+| `mui-lab/`    | Phase 14 comparison: NeoBank screen in MUI | 14     |
+| `my-ekart/`   | My-Ekart – Full-stack E-Commerce           | 17–20  |
 
 Folders appear as the course reaches them. `phase-notes/` holds the handoff block for each phase.
 

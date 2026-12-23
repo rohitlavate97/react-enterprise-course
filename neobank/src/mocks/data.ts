@@ -2,6 +2,8 @@ import type { components } from '@/api/schema';
 
 type AccountDto = components['schemas']['Account'];
 type TransactionDto = components['schemas']['Transaction'];
+type BeneficiaryDto = components['schemas']['Beneficiary'];
+type TransferDto = components['schemas']['Transfer'];
 
 /** Demo ledger. All money movement in NeoBank is simulated. */
 export const ACCOUNTS: AccountDto[] = [
@@ -55,7 +57,10 @@ const TEMPLATES: Pick<TransactionDto, 'description' | 'category' | 'direction'>[
 ];
 const AMOUNTS = ['95000.00', '28000.00', '2346.50', '1840.00', '1500.00', '12000.00', '799.00'];
 
-/** 60 deterministic transactions per INR account, one every 18 hours back from 21 Dec. */
+/**
+ * 60 deterministic transactions per INR account, one every 72 hours back from
+ * 21 Dec 2026: about six months, enough for the Phase 14 insights chart.
+ */
 function buildTransactions(): TransactionDto[] {
   const newest = Date.UTC(2026, 11, 21, 9, 30);
   return ACCOUNTS.filter((account) => account.currency === 'INR').flatMap((account, a) =>
@@ -66,7 +71,7 @@ function buildTransactions(): TransactionDto[] {
       return {
         id: `tx-${account.id}-${String(i + 1).padStart(3, '0')}`,
         accountId: account.id,
-        bookedAt: new Date(newest - i * 18 * 3_600_000).toISOString(),
+        bookedAt: new Date(newest - i * 72 * 3_600_000).toISOString(),
         description: template?.description ?? 'Payment',
         category: template?.category ?? 'OTHER',
         direction: template?.direction ?? 'DEBIT',
@@ -78,4 +83,53 @@ function buildTransactions(): TransactionDto[] {
   );
 }
 
-export const db = { accounts: ACCOUNTS, transactions: buildTransactions() };
+export const BENEFICIARIES: BeneficiaryDto[] = [
+  {
+    id: 'ben-2201',
+    name: 'Sneha Patil',
+    bankName: 'HDFC Bank',
+    maskedAccount: '•••• 3318',
+    currency: 'INR',
+  },
+  {
+    id: 'ben-2202',
+    name: 'Green Park Apartments',
+    bankName: 'ICICI Bank',
+    maskedAccount: '•••• 0642',
+    currency: 'INR',
+  },
+  {
+    id: 'ben-2203',
+    name: 'Ravi Kulkarni',
+    bankName: 'State Bank of India',
+    maskedAccount: '•••• 5170',
+    currency: 'INR',
+  },
+  {
+    id: 'ben-3301',
+    name: 'Maya Chen',
+    bankName: 'Chase (US)',
+    maskedAccount: '•••• 9024',
+    currency: 'USD',
+  },
+];
+
+/** The "today" the demo data is anchored to. */
+export const MOCK_TODAY = '2026-12-21';
+
+function createDb() {
+  return {
+    accounts: structuredClone(ACCOUNTS),
+    transactions: buildTransactions(),
+    beneficiaries: structuredClone(BENEFICIARIES),
+    /** Idempotency-Key → the request body it was first used with, and the result. */
+    transfers: new Map<string, { body: string; transfer: TransferDto }>(),
+  };
+}
+
+/** Mutable: POST /transfers changes balances. Tests reset it after each test. */
+export let db = createDb();
+
+export function resetDb(): void {
+  db = createDb();
+}

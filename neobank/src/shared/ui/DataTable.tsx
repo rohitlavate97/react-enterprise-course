@@ -34,10 +34,10 @@ export function DataTable<Row>({
   const visible = sortRows(rows, sort);
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-slate-50 text-xs tracking-wide text-slate-500 uppercase">
+        <thead className="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
           <tr>
             {columns.map((column) => {
               const align = column.align === 'end' ? 'text-right' : '';
@@ -67,7 +67,7 @@ export function DataTable<Row>({
                 >
                   <button
                     type="button"
-                    className="uppercase hover:text-slate-900"
+                    className="uppercase hover:text-fg"
                     onClick={() => {
                       onSortChange({ key, direction: next });
                     }}
@@ -82,10 +82,10 @@ export function DataTable<Row>({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {visible.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500">
+              <td colSpan={columns.length} className="px-4 py-8 text-center text-fg-muted">
                 {empty}
               </td>
             </tr>

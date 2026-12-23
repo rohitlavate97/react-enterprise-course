@@ -55,6 +55,9 @@ export interface paths {
                     size?: number;
                     direction?: components["schemas"]["Direction"];
                     q?: string;
+                    status?: components["schemas"]["TransactionStatus"];
+                    /** @description Spring Data style "property,direction". Amount sorts by signed value. */
+                    sort?: "bookedAt,asc" | "bookedAt,desc" | "amount,asc" | "amount,desc";
                 };
                 header?: never;
                 path: {
@@ -86,6 +89,151 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{accountId}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Money in and out per month and spending per category (last N months) */
+        get: {
+            parameters: {
+                query?: {
+                    months?: number;
+                };
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Insights in the account's currency */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountInsights"];
+                    };
+                };
+                /** @description No such account */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/beneficiaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved payees (adding a payee needs an OTP step – Phase 15) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Beneficiaries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Beneficiary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Initiate a transfer (simulated). Retries with the same key return the first result. */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TransferRequest"];
+                };
+            };
+            responses: {
+                /** @description Accepted; settles asynchronously (status PENDING) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transfer"];
+                    };
+                };
+                /** @description Same Idempotency-Key reused with a different body */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Business rule failed (code INSUFFICIENT_FUNDS, CURRENCY_MISMATCH, ...) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -183,6 +331,49 @@ export interface components {
             status: number;
             detail?: string;
             traceId?: string;
+            /** @description Machine-readable business error, e.g. INSUFFICIENT_FUNDS */
+            code?: string;
+        };
+        MonthlyFlow: {
+            /** @description e.g. "2026-11" */
+            month: string;
+            moneyIn: components["schemas"]["Money"];
+            moneyOut: components["schemas"]["Money"];
+        };
+        CategorySpend: {
+            category: components["schemas"]["Category"];
+            total: components["schemas"]["Money"];
+        };
+        AccountInsights: {
+            accountId: string;
+            currency: components["schemas"]["Currency"];
+            monthly: components["schemas"]["MonthlyFlow"][];
+            byCategory: components["schemas"]["CategorySpend"][];
+        };
+        Beneficiary: {
+            id: string;
+            name: string;
+            bankName: string;
+            maskedAccount: string;
+            currency: components["schemas"]["Currency"];
+        };
+        TransferRequest: {
+            fromAccountId: string;
+            beneficiaryId: string;
+            amount: components["schemas"]["Money"];
+            reference?: string;
+        };
+        /** @enum {string} */
+        TransferStatus: "PENDING" | "COMPLETED" | "FAILED";
+        Transfer: {
+            id: string;
+            status: components["schemas"]["TransferStatus"];
+            fromAccountId: string;
+            beneficiaryId: string;
+            amount: components["schemas"]["Money"];
+            reference?: string;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: never;

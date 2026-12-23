@@ -1,0 +1,46 @@
+/*
+ * A CSS Module: the class names below are rewritten to unique ones at build
+ * time (e.g. _dialog_1x2ab_1), so they cannot clash with anything else.
+ * Used here because this styling needs things utilities express badly: the
+ * ::backdrop pseudo-element, an entry animation with @starting-style, and a
+ * reduced-motion override for both.
+ */
+.dialog {
+  margin: auto;
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  border: 1px solid var(--nb-line);
+  border-radius: 1rem;
+  padding: 0;
+  background: var(--nb-surface);
+  color: var(--nb-fg);
+  box-shadow: 0 24px 48px rgb(15 23 42 / 0.25);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 160ms ease-out,
+    translate 160ms ease-out;
+}
+
+.dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+  transition: opacity 160ms ease-out;
+}
+
+/* The state the browser starts from when the dialog first opens. */
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop {
+    transition: none;
+  }
+}

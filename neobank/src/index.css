@@ -1,17 +1,122 @@
 @import 'tailwindcss';
 
+/* `dark:` follows the .dark class on <html> (set by ThemeProvider), not only the OS. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* NeoBank's own palette (teal). Phase 14 turns this into a full design system. */
+/*
+ * NeoBank design tokens, in three tiers.
+ *
+ * 1. PRIMITIVES: the raw palette. Tailwind's own scales (slate, teal, emerald,
+ *    rose, amber) plus the font. Components never use these directly.
+ * 2. SEMANTIC: what a colour is FOR (surface, text, accent, positive…). These
+ *    are plain CSS variables with one value per theme, below.
+ * 3. UTILITIES: `@theme inline` turns each semantic variable into Tailwind
+ *    utilities (bg-surface, text-fg-muted, border-line…). Because the utility
+ *    points at the variable, switching the .dark class re-themes every
+ *    component with no `dark:` classes in the components at all.
+ */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-900: #134e4a;
+  --font-sans:
+    'Inter', 'Noto Sans Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --breakpoint-xs: 30rem;
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+:root {
+  color-scheme: light;
+  --nb-canvas: var(--color-slate-100);
+  --nb-surface: var(--color-white);
+  --nb-surface-muted: var(--color-slate-50);
+  --nb-fg: var(--color-slate-900);
+  --nb-fg-muted: var(--color-slate-600);
+  --nb-line: var(--color-slate-200);
+  --nb-line-strong: var(--color-slate-500);
+  --nb-accent: var(--color-teal-700);
+  --nb-accent-hover: var(--color-teal-800);
+  --nb-accent-fg: var(--color-white);
+  --nb-accent-soft: var(--color-teal-50);
+  --nb-accent-soft-fg: var(--color-teal-800);
+  --nb-positive: var(--color-emerald-700);
+  --nb-positive-soft: var(--color-emerald-50);
+  --nb-negative: var(--color-rose-700);
+  --nb-negative-soft: var(--color-rose-50);
+  --nb-warning: var(--color-amber-800);
+  --nb-warning-soft: var(--color-amber-50);
+  --nb-focus: var(--color-teal-600);
+  --nb-chart-in: var(--color-teal-600);
+  --nb-chart-out: var(--color-rose-500);
+}
+
+.dark {
+  color-scheme: dark;
+  --nb-canvas: var(--color-slate-950);
+  --nb-surface: var(--color-slate-900);
+  --nb-surface-muted: var(--color-slate-800);
+  --nb-fg: var(--color-slate-100);
+  --nb-fg-muted: var(--color-slate-400);
+  --nb-line: var(--color-slate-700);
+  --nb-line-strong: var(--color-slate-500);
+  --nb-accent: var(--color-teal-400);
+  --nb-accent-hover: var(--color-teal-300);
+  --nb-accent-fg: var(--color-slate-950);
+  --nb-accent-soft: oklch(from var(--color-teal-400) l c h / 0.12);
+  --nb-accent-soft-fg: var(--color-teal-200);
+  --nb-positive: var(--color-emerald-400);
+  --nb-positive-soft: oklch(from var(--color-emerald-400) l c h / 0.12);
+  --nb-negative: var(--color-rose-400);
+  --nb-negative-soft: oklch(from var(--color-rose-400) l c h / 0.12);
+  --nb-warning: var(--color-amber-300);
+  --nb-warning-soft: oklch(from var(--color-amber-300) l c h / 0.12);
+  --nb-focus: var(--color-teal-300);
+  --nb-chart-in: var(--color-teal-400);
+  --nb-chart-out: var(--color-rose-400);
+}
+
+@theme inline {
+  --color-canvas: var(--nb-canvas);
+  --color-surface: var(--nb-surface);
+  --color-surface-muted: var(--nb-surface-muted);
+  --color-fg: var(--nb-fg);
+  --color-fg-muted: var(--nb-fg-muted);
+  --color-line: var(--nb-line);
+  --color-line-strong: var(--nb-line-strong);
+  --color-accent: var(--nb-accent);
+  --color-accent-hover: var(--nb-accent-hover);
+  --color-accent-fg: var(--nb-accent-fg);
+  --color-accent-soft: var(--nb-accent-soft);
+  --color-accent-soft-fg: var(--nb-accent-soft-fg);
+  --color-positive: var(--nb-positive);
+  --color-positive-soft: var(--nb-positive-soft);
+  --color-negative: var(--nb-negative);
+  --color-negative-soft: var(--nb-negative-soft);
+  --color-warning: var(--nb-warning);
+  --color-warning-soft: var(--nb-warning-soft);
+  --color-focus: var(--nb-focus);
+  --color-chart-in: var(--nb-chart-in);
+  --color-chart-out: var(--nb-chart-out);
+  --radius-card: 0.875rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+}
+
+/* One focus style for every interactive element (WCAG 2.4.7 / 2.4.13). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--nb-focus);
+    outline-offset: 2px;
+  }
+  body {
+    @apply bg-canvas text-fg antialiased;
+    font-feature-settings: 'tnum' 0;
+  }
+}
+
+/* Tabular figures: amounts in a column line up digit by digit. */
+@utility amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Stop the page behind an open modal from scrolling. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }

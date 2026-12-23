@@ -1,5 +1,5 @@
 import { apiClient } from '@/api/client';
-import { ApiError, apiErrorFromResponse, parseBody } from '@/api/errors';
+import { parseBody, send } from '@/api/errors';
 import { toAccount, toTransaction } from '@/api/mappers';
 import { accountDto, pagedTransactionsDto } from '@/api/schemas';
 import type { paths } from '@/api/schema';
@@ -17,19 +17,6 @@ export interface Page<T> {
   readonly page: number;
   readonly totalPages: number;
   readonly totalItems: number;
-}
-
-async function send<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>) {
-  let result: Awaited<typeof request>;
-  try {
-    result = await request;
-  } catch (cause) {
-    throw new ApiError('network', 'Could not reach NeoBank. Check your connection.', 0, undefined, {
-      cause,
-    });
-  }
-  if (!result.response.ok) throw apiErrorFromResponse(result.response, result.error);
-  return result.data;
 }
 
 export async function listAccounts(signal?: AbortSignal): Promise<Account[]> {

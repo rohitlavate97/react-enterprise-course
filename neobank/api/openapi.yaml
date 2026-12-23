@@ -3,8 +3,9 @@ info:
   title: NeoBank API
   version: 1.0.0
   description: >
-    Contract for the NeoBank front end (Phase 13 foundation: accounts and
-    transactions). Course API conventions: /api/v1 base path, camelCase JSON,
+    Contract for the NeoBank front end. Phase 13: accounts and transactions.
+    Phase 14: server-side sort and status filter, insights, beneficiaries,
+    transfers (Idempotency-Key). Course API conventions: /api/v1 base path, camelCase JSON,
     ISO-8601 dates, money as { amount: "<decimal string>", currency }, never a
     float; RFC 9457 Problem Details; Spring Data PagedModel pagination (0-based
     page). All money movement is simulated.
@@ -36,7 +37,17 @@ paths:
         - name: direction
           in: query
           schema: { $ref: '#/components/schemas/Direction' }
-        - { name: q, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/TransactionStatus' }
+        - name: sort
+          in: query
+          description: Spring Data style "property,direction". Amount sorts by signed value.
+          schema:
+            type: string
+            enum: ['bookedAt,asc', 'bookedAt,desc', 'amount,asc', 'amount,desc']
+            default: 'bookedAt,desc'
       responses:
         '200':
           description: One page of transactions
@@ -45,6 +56,67 @@ paths:
               schema: { $ref: '#/components/schemas/PagedTransactions' }
         '404':
           description: No such account
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /accounts/{accountId}/insights:
+    get:
+      summary: Money in and out per month and spending per category (last N months)
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+        - {
+            name: months,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 12, default: 6 },
+          }
+      responses:
+        '200':
+          description: Insights in the account's currency
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountInsights' }
+        '404':
+          description: No such account
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /beneficiaries:
+    get:
+      summary: Saved payees (adding a payee needs an OTP step – Phase 15)
+      responses:
+        '200':
+          description: Beneficiaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Beneficiary' }
+  /transfers:
+    post:
+      summary: Initiate a transfer (simulated). Retries with the same key return the first result.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '202':
+          description: Accepted; settles asynchronously (status PENDING)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '409':
+          description: Same Idempotency-Key reused with a different body
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: Business rule failed (code INSUFFICIENT_FUNDS, CURRENCY_MISMATCH, ...)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -149,3 +221,56 @@ components:
         status: { type: integer }
         detail: { type: string }
         traceId: { type: string }
+        code:
+          type: string
+          description: Machine-readable business error, e.g. INSUFFICIENT_FUNDS
+    MonthlyFlow:
+      type: object
+      required: [month, moneyIn, moneyOut]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}$', description: 'e.g. "2026-11"' }
+        moneyIn: { $ref: '#/components/schemas/Money' }
+        moneyOut: { $ref: '#/components/schemas/Money' }
+    CategorySpend:
+      type: object
+      required: [category, total]
+      properties:
+        category: { $ref: '#/components/schemas/Category' }
+        total: { $ref: '#/components/schemas/Money' }
+    AccountInsights:
+      type: object
+      required: [accountId, currency, monthly, byCategory]
+      properties:
+        accountId: { type: string }
+        currency: { $ref: '#/components/schemas/Currency' }
+        monthly: { type: array, items: { $ref: '#/components/schemas/MonthlyFlow' } }
+        byCategory: { type: array, items: { $ref: '#/components/schemas/CategorySpend' } }
+    Beneficiary:
+      type: object
+      required: [id, name, bankName, maskedAccount, currency]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        bankName: { type: string }
+        maskedAccount: { type: string }
+        currency: { $ref: '#/components/schemas/Currency' }
+    TransferRequest:
+      type: object
+      required: [fromAccountId, beneficiaryId, amount]
+      properties:
+        fromAccountId: { type: string }
+        beneficiaryId: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        reference: { type: string, maxLength: 35 }
+    TransferStatus: { type: string, enum: [PENDING, COMPLETED, FAILED] }
+    Transfer:
+      type: object
+      required: [id, status, fromAccountId, beneficiaryId, amount, createdAt]
+      properties:
+        id: { type: string }
+        status: { $ref: '#/components/schemas/TransferStatus' }
+        fromAccountId: { type: string }
+        beneficiaryId: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        reference: { type: string }
+        createdAt: { type: string, format: date-time }

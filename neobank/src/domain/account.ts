@@ -1,4 +1,4 @@
-import { addMoney, type Currency, type Money } from '@/domain/money';
+import { addMoney, CURRENCIES, sumMoney, type Currency, type Money } from '@/domain/money';
 import { assertNever } from '@/shared/assert';
 import type { Brand } from '@/shared/types/brand';
 
@@ -34,11 +34,24 @@ export interface CreditCardAccount extends AccountBase {
 export type Account = SavingsAccount | CurrentAccount | CreditCardAccount;
 export type AccountKind = Account['kind'];
 
+/** Phase 13's English labels. From Phase 14 the UI uses translated text (account.kind.*). */
 export const ACCOUNT_KIND_LABELS = {
   savings: 'Savings account',
   current: 'Current account',
   creditCard: 'Credit card',
 } as const satisfies Record<AccountKind, string>;
+
+/**
+ * Sum of balances per currency (card and overdraft use count as negative).
+ * Rupees and dollars are never added together: that needs an exchange rate,
+ * a time and a source, which is a product decision, not arithmetic.
+ */
+export function netPositionByCurrency(accounts: readonly Account[]): Money[] {
+  return CURRENCIES.flatMap((currency) => {
+    const balances = accounts.filter((a) => a.currency === currency).map((a) => a.balance);
+    return balances.length === 0 ? [] : [sumMoney(balances, currency)];
+  });
+}
 
 /**
  * What the customer can spend now. Each kind computes it differently; the

@@ -1,7 +1,16 @@
-import type { AccountDto, TransactionDto } from '@/api/schemas';
+import type {
+  AccountDto,
+  BeneficiaryDto,
+  InsightsDto,
+  TransactionDto,
+  TransferDto,
+} from '@/api/schemas';
 import type { Account, AccountId } from '@/domain/account';
-import { parseMoney } from '@/domain/money';
+import type { Beneficiary, BeneficiaryId } from '@/domain/beneficiary';
+import type { AccountInsights, MonthKey } from '@/domain/insights';
+import { parseMoney, type Money } from '@/domain/money';
 import type { Category, Transaction, TransactionId } from '@/domain/transaction';
+import type { Transfer, TransferId } from '@/domain/transfer';
 import { assertNever } from '@/shared/assert';
 
 /**
@@ -49,6 +58,14 @@ const CATEGORIES = {
   OTHER: 'other',
 } as const satisfies Record<TransactionDto['category'], Category>;
 
+export function toCategory(category: TransactionDto['category']): Category {
+  return CATEGORIES[category];
+}
+
+function money(dto: { amount: string; currency: Money['currency'] }): Money {
+  return parseMoney(dto.amount, dto.currency);
+}
+
 export function toTransaction(dto: TransactionDto): Transaction {
   const base = {
     id: dto.id as TransactionId,
@@ -57,7 +74,7 @@ export function toTransaction(dto: TransactionDto): Transaction {
     description: dto.description,
     direction: dto.direction === 'DEBIT' ? ('debit' as const) : ('credit' as const),
     amount: parseMoney(dto.amount.amount, dto.amount.currency),
-    category: CATEGORIES[dto.category],
+    category: toCategory(dto.category),
   };
   switch (dto.status) {
     case 'PENDING':
@@ -70,4 +87,42 @@ export function toTransaction(dto: TransactionDto): Transaction {
     default:
       return assertNever(dto.status, 'Unknown transaction status');
   }
+}
+
+export function toInsights(dto: InsightsDto): AccountInsights {
+  return {
+    accountId: dto.accountId as AccountId,
+    currency: dto.currency,
+    monthly: dto.monthly.map((m) => ({
+      month: m.month as MonthKey, // the schema checked the YYYY-MM pattern
+      moneyIn: money(m.moneyIn),
+      moneyOut: money(m.moneyOut),
+    })),
+    byCategory: dto.byCategory.map((c) => ({
+      category: toCategory(c.category),
+      total: money(c.total),
+    })),
+  };
+}
+
+export function toBeneficiary(dto: BeneficiaryDto): Beneficiary {
+  return { ...dto, id: dto.id as BeneficiaryId };
+}
+
+const TRANSFER_STATUSES = {
+  PENDING: 'pending',
+  COMPLETED: 'completed',
+  FAILED: 'failed',
+} as const satisfies Record<TransferDto['status'], Transfer['status']>;
+
+export function toTransfer(dto: TransferDto): Transfer {
+  return {
+    id: dto.id as TransferId,
+    status: TRANSFER_STATUSES[dto.status],
+    fromAccountId: dto.fromAccountId as AccountId,
+    beneficiaryId: dto.beneficiaryId as BeneficiaryId,
+    amount: money(dto.amount),
+    createdAt: dto.createdAt,
+    ...(dto.reference !== undefined && { reference: dto.reference }),
+  };
 }
