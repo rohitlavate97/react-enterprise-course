@@ -62,6 +62,48 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /rum:
+    post:
+      summary: Real-user performance samples (Core Web Vitals), sent with sendBeacon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/VitalsSample' }
+      responses:
+        '202':
+          description: Accepted
+  /accounts/{accountId}/ledger:
+    get:
+      summary: Every transaction of one calendar year, for fast in-browser analysis
+      description: >
+        Up to about 10,000 rows (the business account has exactly 10,000 in 2026).
+        Unpaged on purpose: the explorer searches and sorts in memory. Served
+        compressed, it is roughly a tenth of its JSON size on the wire.
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+        - {
+            name: year,
+            in: query,
+            required: true,
+            schema: { type: integer, minimum: 2000, maximum: 2100 },
+          }
+      responses:
+        '200':
+          description: The year's transactions, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Transaction' }
+        '404':
+          description: No such account
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /accounts/{accountId}/insights:
     get:
       summary: Money in and out per month and spending per category (last N months)
@@ -448,3 +490,12 @@ components:
               successRatePercent: { type: number }
               p95LatencyMs: { type: integer }
               perMinute: { type: integer }
+    VitalsSample:
+      type: object
+      required: [name, value, rating, page, id]
+      properties:
+        name: { type: string, enum: [CLS, FCP, INP, LCP, TTFB] }
+        value: { type: number, description: 'Milliseconds, except CLS (unitless)' }
+        rating: { type: string, enum: [good, needs-improvement, poor] }
+        page: { type: string, description: 'Route template, e.g. /accounts/:id' }
+        id: { type: string }

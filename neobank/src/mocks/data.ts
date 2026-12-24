@@ -168,6 +168,7 @@ function createDb() {
     audit: buildAudit(),
     kycDocuments: [] as KycDocumentDto[],
     auditSequence: 1000,
+    vitals: [] as components['schemas']['VitalsSample'][],
   };
 }
 

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { shareBasisPoints, type CategorySpend } from '@/domain/insights';
+import { shareBasisPoints, totalMinor, type CategorySpend } from '@/domain/insights';
 import { useFormatters } from '@/shared/i18n/LocaleContext';
 
 /**
@@ -17,7 +17,7 @@ export function CategoryBreakdown({
 }) {
   const { t } = useTranslation();
   const format = useFormatters();
-  const total = items.reduce((sum, item) => sum + item.total.minor, 0n);
+  const total = totalMinor(items);
   if (items.length === 0) return <p className="text-sm text-fg-muted">{t('insights.empty')}</p>;
   return (
     <ul aria-labelledby={labelledBy} className="flex flex-col gap-3">

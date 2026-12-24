@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  isNegative,
   addMoney,
   compareMoney,
   formatMoney,
@@ -71,5 +72,9 @@ describe('Money types (checked by tsc, not at run time)', () => {
     // @ts-expect-error – the brand is a unique symbol only money.ts can satisfy
     const fake: Money<'INR'> = { minor: 100n, currency: 'INR' };
     expect(fake.minor).toBe(100n);
+  });
+  it('tells whether an amount is below zero', () => {
+    expect(isNegative(parseMoney('-0.01', 'INR'))).toBe(true);
+    expect(isNegative(parseMoney('0.00', 'INR'))).toBe(false);
   });
 });

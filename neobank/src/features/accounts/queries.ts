@@ -23,6 +23,16 @@ export const transactionsQuery = (id: AccountId, query: TransactionQuery) =>
     placeholderData: keepPreviousData, // keep the old page visible while the next loads
   });
 
+/**
+ * The same query as a plain fetch description for queryClient.query(): no
+ * placeholderData (an observer option), and a queryFn that is never undefined.
+ */
+export const transactionsFetch = (id: AccountId, query: TransactionQuery) => ({
+  queryKey: accountKeys.transactions(id, query),
+  queryFn: ({ signal }: { signal: AbortSignal }) => listTransactions(id, query, signal),
+  staleTime: 30_000,
+});
+
 export const insightsQuery = (id: AccountId, months = 6) =>
   queryOptions({
     queryKey: accountKeys.insights(id, months),

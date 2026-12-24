@@ -95,6 +95,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Real-user performance samples (Core Web Vitals), sent with sendBeacon */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VitalsSample"][];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{accountId}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every transaction of one calendar year, for fast in-browser analysis
+         * @description Up to about 10,000 rows (the business account has exactly 10,000 in 2026). Unpaged on purpose: the explorer searches and sorts in memory. Served compressed, it is roughly a tenth of its JSON size on the wire.
+         */
+        get: {
+            parameters: {
+                query: {
+                    year: number;
+                };
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The year's transactions, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transaction"][];
+                    };
+                };
+                /** @description No such account */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{accountId}/insights": {
         parameters: {
             query?: never;
@@ -642,6 +732,17 @@ export interface components {
                 p95LatencyMs: number;
                 perMinute: number;
             }[];
+        };
+        VitalsSample: {
+            /** @enum {string} */
+            name: "CLS" | "FCP" | "INP" | "LCP" | "TTFB";
+            /** @description Milliseconds, except CLS (unitless) */
+            value: number;
+            /** @enum {string} */
+            rating: "good" | "needs-improvement" | "poor";
+            /** @description Route template, e.g. /accounts/:id */
+            page: string;
+            id: string;
         };
     };
     responses: never;

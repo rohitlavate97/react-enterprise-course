@@ -3,6 +3,7 @@ import type { components } from '@/api/schema';
 import { audit, db, MOCK_TODAY } from '@/mocks/data';
 import { later, publish, subscribe } from '@/mocks/live';
 import { fromMinor, toMinor } from '@/mocks/money';
+import { businessLedger } from '@/mocks/ledger';
 import { networkStatusHandler } from '@/mocks/networkStatus';
 import { makePdf } from '@/mocks/pdf';
 import { sniffType } from '@/shared/files/sniff';
@@ -103,6 +104,23 @@ export const handlers = [
         totalPages: Math.ceil(rows.length / size),
       },
     } satisfies Schemas['PagedTransactions']);
+  }),
+
+  http.post(`${API}/rum`, async ({ request }) => {
+    const samples = (await request.json()) as components['schemas']['VitalsSample'][];
+    db.vitals.push(...samples.slice(0, 50));
+    return new HttpResponse(null, { status: 202 });
+  }),
+
+  http.get(`${API}/accounts/:accountId/ledger`, async ({ params }) => {
+    if (latencyMs) await delay(latencyMs);
+    const id = params['accountId'];
+    if (!db.accounts.some((account) => account.id === id)) {
+      return problem(404, 'Not found', `No account ${String(id)}.`);
+    }
+    return HttpResponse.json(
+      id === 'acc-1002' ? businessLedger() : db.transactions.filter((tx) => tx.accountId === id),
+    );
   }),
 
   http.get(`${API}/accounts/:accountId/insights`, async ({ params, request }) => {

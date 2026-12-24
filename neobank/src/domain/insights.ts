@@ -28,3 +28,8 @@ export interface AccountInsights {
 export function shareBasisPoints(part: bigint, total: bigint): number {
   return total === 0n ? 0 : Number((part * 10_000n) / total);
 }
+
+/** Sum of the totals, in minor units (kept out of components; see isNegative). */
+export function totalMinor(items: readonly CategorySpend[]): bigint {
+  return items.reduce((sum, item) => sum + item.total.minor, 0n);
+}

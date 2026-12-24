@@ -78,6 +78,15 @@ export function sumMoney<C extends Currency>(items: readonly Money<C>[], currenc
   return items.reduce<Money<C>>((total, item) => addMoney(total, item), zero(currency));
 }
 
+/**
+ * True below zero. Components use this instead of `money.minor < 0n`:
+ * React Compiler 1.0 cannot compile a component that contains a BigInt
+ * literal (a Phase 16 finding), so bigint arithmetic stays in the domain.
+ */
+export function isNegative(m: Money): boolean {
+  return m.minor < 0n;
+}
+
 export function compareMoney<C extends Currency>(a: Money<C>, b: Money<NoInfer<C>>): -1 | 0 | 1 {
   assertSameCurrency(a, b);
   return a.minor === b.minor ? 0 : a.minor < b.minor ? -1 : 1;

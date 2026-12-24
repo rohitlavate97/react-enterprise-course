@@ -1,3 +1,4 @@
+import { isNegative } from '@/domain/money';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { availableToSpend, type Account } from '@/domain/account';
@@ -30,10 +31,10 @@ export function AccountDetail({ account }: { account: Account }) {
  * name), with the details as plain text inside it. The heading inside a link
  * keeps the page's heading outline intact.
  */
-export function AccountCard({ account }: { account: Account }) {
+export function AccountCard({ account, onIntent }: { account: Account; onIntent?: () => void }) {
   const { t } = useTranslation();
   const format = useFormatters();
-  const negative = account.balance.minor < 0n;
+  const negative = isNegative(account.balance);
   return (
     <Card className="relative flex w-full flex-col gap-2 p-5 transition-shadow focus-within:shadow-lg hover:shadow-lg">
       <p className="text-xs font-medium tracking-wide text-fg-muted uppercase">
@@ -42,6 +43,8 @@ export function AccountCard({ account }: { account: Account }) {
       <h3 className="text-base font-semibold">
         <Link
           to={`/accounts/${account.id}`}
+          onMouseEnter={onIntent}
+          onFocus={onIntent}
           // The ::after covers the card, so the whole card is clickable while
           // the link text stays just the name.
           className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"

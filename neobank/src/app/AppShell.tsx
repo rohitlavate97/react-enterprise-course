@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useNavigation } from 'react-router';
 import type { AccountId } from '@/domain/account';
 import { TransferContext } from '@/features/transfers/TransferContext';
-import { TransferDialog } from '@/features/transfers/TransferDialog';
+import { prefetchRoute } from '@/app/routeModules';
 import { RouteFocus } from '@/app/RouteFocus';
 import { Settings } from '@/app/Settings';
 import { LiveStatus } from '@/realtime/LiveStatus';
@@ -13,6 +13,14 @@ import { Toaster } from '@/shared/notifications/Toaster';
 import { Button } from '@/shared/ui/Button';
 import { cn } from '@/shared/ui/cn';
 import { SendIcon } from '@/shared/ui/icons';
+
+/**
+ * The dialog (with react-hook-form and its resolver) loads the first time a
+ * transfer is started, not with every page view.
+ */
+const TransferDialog = lazy(async () => ({
+  default: (await import('@/features/transfers/TransferDialog')).TransferDialog,
+}));
 
 const NAV = [
   { to: '/', key: 'nav.overview' },
@@ -24,6 +32,9 @@ const NAV = [
 export function AppShell() {
   const { t } = useTranslation();
   const live = useLiveUpdates();
+  const navigation = useNavigation();
+  const loading = navigation.state === 'loading';
+  const [transferLoaded, setTransferLoaded] = useState(false);
   const [transfer, setTransfer] = useState<{ open: boolean; from: AccountId | undefined }>({
     open: false,
     from: undefined,
@@ -33,6 +44,7 @@ export function AppShell() {
     <TransferContext
       value={{
         openTransfer: (from) => {
+          setTransferLoaded(true);
           setTransfer({ open: true, from });
         },
       }}
@@ -64,6 +76,12 @@ export function AppShell() {
                     <NavLink
                       to={to}
                       end={to === '/'}
+                      onMouseEnter={() => {
+                        prefetchRoute(to);
+                      }}
+                      onFocus={() => {
+                        prefetchRoute(to);
+                      }}
                       className={({ isActive }) =>
                         cn(
                           'inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium',
@@ -83,7 +101,14 @@ export function AppShell() {
             <NotificationBell />
             <Settings />
             <Button
+              onPointerEnter={() => {
+                setTransferLoaded(true); // start loading the dialog on intent
+              }}
+              onFocus={() => {
+                setTransferLoaded(true);
+              }}
               onClick={() => {
+                setTransferLoaded(true);
                 setTransfer({ open: true, from: undefined });
               }}
             >
@@ -95,18 +120,35 @@ export function AppShell() {
             {t('app.simulated')}
           </p>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        {/* A lazy page is loading: a thin bar at the top, and aria-busy on <main>. */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-accent transition-transform duration-700',
+            loading ? 'scale-x-75' : 'scale-x-0 duration-0',
+          )}
+        />
+        <main
+          id="main"
+          tabIndex={-1}
+          aria-busy={loading}
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6"
+        >
           <Outlet />
         </main>
       </div>
       <Toaster />
-      <TransferDialog
-        open={transfer.open}
-        presetAccountId={transfer.from}
-        onClose={() => {
-          setTransfer((current) => ({ ...current, open: false }));
-        }}
-      />
+      {transferLoaded && (
+        <Suspense fallback={null}>
+          <TransferDialog
+            open={transfer.open}
+            presetAccountId={transfer.from}
+            onClose={() => {
+              setTransfer((current) => ({ ...current, open: false }));
+            }}
+          />
+        </Suspense>
+      )}
     </TransferContext>
   );
 }

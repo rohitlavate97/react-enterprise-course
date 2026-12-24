@@ -2,7 +2,7 @@ import './eventSourcePolyfill';
 import '@testing-library/jest-dom/vitest';
 import './dialogPolyfill';
 import './popoverPolyfill';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { resetDb } from '@/mocks/data';
 import { resetLive } from '@/mocks/live';
@@ -19,6 +19,13 @@ if (!('ResizeObserver' in globalThis)) {
     disconnect = noop;
   };
 }
+
+// Pages, the transfer dialog and other languages are lazy chunks (Phase 16).
+// The first test to load one waits for Vite to transform it, through the
+// React Compiler, which can take well over the default 1 s on a cold cache or
+// a busy CI machine. findBy*/waitFor wait up to 5 s; passing tests are not
+// slower, because they stop waiting as soon as the condition holds.
+configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });

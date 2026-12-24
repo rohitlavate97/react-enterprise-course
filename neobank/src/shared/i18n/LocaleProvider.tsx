@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { getFormatters } from '@/shared/format/formatters';
-import { createI18n, isLocale, LOCALE_STORAGE_KEY, type Locale } from '@/shared/i18n/i18n';
+import { createI18n, ensureLocale, LOCALE_STORAGE_KEY, type Locale } from '@/shared/i18n/i18n';
 import { LocaleContext } from '@/shared/i18n/LocaleContext';
-
-function readStoredLocale(storageKey: string | null): Locale | null {
-  if (storageKey === null) return null;
-  try {
-    const stored = window.localStorage.getItem(storageKey);
-    return isLocale(stored) ? stored : null;
-  } catch {
-    return null;
-  }
-}
+import { readStoredLocale } from '@/shared/i18n/storedLocale';
 
 interface LocaleProviderProps {
   children: ReactNode;
   defaultLocale?: Locale;
   /** localStorage key, or null to disable persistence (Storybook, tests). */
   storageKey?: string | null;
+  /** Messages already loaded for the starting language (see main.tsx). */
+  preloaded?: Parameters<typeof createI18n>[1];
 }
 
 /**
@@ -30,12 +23,24 @@ export function LocaleProvider({
   children,
   defaultLocale = 'en-IN',
   storageKey = LOCALE_STORAGE_KEY,
+  preloaded,
 }: LocaleProviderProps) {
-  const [locale, setLocale] = useState<Locale>(() => readStoredLocale(storageKey) ?? defaultLocale);
-  const [i18n] = useState(() => createI18n(locale));
+  const [locale, setLocaleState] = useState<Locale>(
+    () => readStoredLocale(storageKey) ?? defaultLocale,
+  );
+  const [i18n] = useState(() => createI18n(locale, preloaded));
+  // Load a language's messages first, then switch: the page never shows
+  // missing keys, it stays in the old language for the few milliseconds
+  // the chunk takes.
+  const [setLocale] = useState(() => (next: Locale) => {
+    void ensureLocale(i18n, next).then(() => {
+      setLocaleState(next);
+    });
+  });
 
   useEffect(() => {
-    void i18n.changeLanguage(locale);
+    // Covers a starting language that was not preloaded (tests, Storybook).
+    void ensureLocale(i18n, locale).then(() => i18n.changeLanguage(locale));
     document.documentElement.lang = locale;
     if (storageKey === null) return;
     try {
@@ -45,7 +50,10 @@ export function LocaleProvider({
     }
   }, [i18n, locale, storageKey]);
 
-  const value = useMemo(() => ({ locale, setLocale, formatters: getFormatters(locale) }), [locale]);
+  const value = useMemo(
+    () => ({ locale, setLocale, formatters: getFormatters(locale) }),
+    [locale, setLocale],
+  );
 
   return (
     <I18nextProvider i18n={i18n}>

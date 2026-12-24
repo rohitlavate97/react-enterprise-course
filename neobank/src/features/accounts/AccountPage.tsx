@@ -1,6 +1,8 @@
+import { isNegative } from '@/domain/money';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { LEDGER_YEAR } from '@/features/explorer/ledgerQuery';
 import { availableToSpend } from '@/domain/account';
 import { AccountDetail } from '@/features/accounts/AccountCard';
 import { accountsQuery } from '@/features/accounts/queries';
@@ -71,7 +73,7 @@ export function AccountPage() {
           <p
             className={cn(
               'amount text-3xl font-semibold',
-              account.balance.minor < 0n && 'text-negative',
+              isNegative(account.balance) && 'text-negative',
             )}
           >
             {format.money(account.balance)}
@@ -84,9 +86,17 @@ export function AccountPage() {
           {t('account.available', { amount: format.money(availableToSpend(account)) })}
         </p>
       </Card>
-      <Card className="flex flex-col gap-2 p-5">
-        <h2 className="text-base font-semibold">{t('statement.title')}</h2>
-        <StatementDownload accountId={account.id} />
+      <Card className="flex flex-wrap items-end justify-between gap-4 p-5">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-base font-semibold">{t('statement.title')}</h2>
+          <StatementDownload accountId={account.id} />
+        </div>
+        <Link
+          to={`/accounts/${account.id}/explorer`}
+          className="text-sm font-medium text-accent underline"
+        >
+          {t('explorer.open', { year: LEDGER_YEAR })}
+        </Link>
       </Card>
       {/* key: a different account starts with fresh table state. */}
       <TransactionsTable key={account.id} account={account} />

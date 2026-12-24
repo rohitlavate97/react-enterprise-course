@@ -2,13 +2,10 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TransactionQuery } from '@/api/accounts';
 import type { Account } from '@/domain/account';
-import { toCsv } from '@/features/transactions/export/csv';
-import { EXPORT_LIMIT, fetchAllTransactions } from '@/features/transactions/export/fetchAll';
-import { saveBlob } from '@/shared/files/download';
+import { EXPORT_LIMIT } from '@/features/transactions/export/fetchAll';
+import { runExport, type ExportFormat } from '@/features/transactions/export/runExport';
 import { notify } from '@/shared/notifications/notificationStore';
 import { DownloadIcon } from '@/shared/ui/icons';
-
-type Format = 'csv' | 'xlsx';
 
 export function ExportMenu({ account, query }: { account: Account; query: TransactionQuery }) {
   const { t } = useTranslation();
@@ -16,36 +13,31 @@ export function ExportMenu({ account, query }: { account: Account; query: Transa
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
-  async function run(format: Format) {
+  function run(format: ExportFormat) {
     document.getElementById(id)?.hidePopover();
     setBusy(true);
     setStatus(t('export.preparing'));
-    try {
-      const { items, truncated } = await fetchAllTransactions(account.id, query);
-      const stamp = new Date().toISOString().slice(0, 10);
-      const fileName = `${account.name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${stamp}.${format}`;
-      const blob =
-        format === 'csv'
-          ? new Blob([toCsv(items)], { type: 'text/csv;charset=utf-8' })
-          : await (await import('@/features/transactions/export/xlsx')).toXlsx(items);
-      saveBlob(blob, fileName);
-      setStatus('');
-      notify({
-        title: t('export.done'),
-        body: truncated
-          ? t('export.truncated', { count: EXPORT_LIMIT })
-          : t('export.doneBody', { file: fileName, count: items.length }),
-        tone: truncated ? 'info' : 'success',
-      });
-    } catch (error) {
-      setStatus('');
-      notify({
-        title: t('export.failed', { message: error instanceof Error ? error.message : '' }),
-        tone: 'error',
-      });
-    } finally {
-      setBusy(false);
-    }
+    runExport(account, query, format).then(
+      ({ fileName, count, truncated }) => {
+        setBusy(false);
+        setStatus('');
+        notify({
+          title: t('export.done'),
+          body: truncated
+            ? t('export.truncated', { count: EXPORT_LIMIT })
+            : t('export.doneBody', { file: fileName, count }),
+          tone: truncated ? 'info' : 'success',
+        });
+      },
+      (error: unknown) => {
+        setBusy(false);
+        setStatus('');
+        notify({
+          title: t('export.failed', { message: error instanceof Error ? error.message : '' }),
+          tone: 'error',
+        });
+      },
+    );
   }
 
   return (
@@ -73,7 +65,9 @@ export function ExportMenu({ account, query }: { account: Account; query: Transa
               key={format}
               type="button"
               disabled={busy}
-              onClick={() => void run(format)}
+              onClick={() => {
+                run(format);
+              }}
               className="rounded-md px-3 py-2 text-left text-sm hover:bg-surface-muted"
             >
               {t(format === 'csv' ? 'export.csv' : 'export.xlsx')}

@@ -1,8 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { isNegative } from '@/domain/money';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { netPositionByCurrency } from '@/domain/account';
+import { prefetchRoute } from '@/app/routeModules';
 import { AccountCard } from '@/features/accounts/AccountCard';
-import { accountsQuery } from '@/features/accounts/queries';
+import { accountsQuery, transactionsFetch } from '@/features/accounts/queries';
+import { DEFAULT_SEARCH, toTransactionQuery } from '@/features/transactions/transactionsSearch';
 import { InsightsPanel } from '@/features/overview/InsightsPanel';
 import { useFormatters } from '@/shared/i18n/LocaleContext';
 import { Card } from '@/shared/ui/Card';
@@ -14,6 +17,7 @@ export function OverviewPage() {
   const { t } = useTranslation();
   const format = useFormatters();
   const accounts = useQuery(accountsQuery());
+  const queryClient = useQueryClient();
 
   return (
     <div className="flex flex-col gap-8">
@@ -52,7 +56,7 @@ export function OverviewPage() {
                   <dd
                     className={cn(
                       'amount text-3xl font-semibold',
-                      total.minor < 0n && 'text-negative',
+                      isNegative(total) && 'text-negative',
                     )}
                   >
                     {format.money(total)}
@@ -75,7 +79,16 @@ export function OverviewPage() {
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {accounts.data.map((account) => (
                 <li key={account.id} className="flex">
-                  <AccountCard account={account} />
+                  <AccountCard
+                    account={account}
+                    // On intent, fetch the page's code AND its first data in parallel.
+                    onIntent={() => {
+                      prefetchRoute(`/accounts/${account.id}`);
+                      queryClient
+                        .query(transactionsFetch(account.id, toTransactionQuery(DEFAULT_SEARCH)))
+                        .catch(() => undefined);
+                    }}
+                  />
                 </li>
               ))}
             </ul>
