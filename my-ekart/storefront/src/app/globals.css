@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+/*
+ * My-Ekart design tokens. Components use the semantic names (bg-surface,
+ * text-fg-muted, bg-brand…), so a theme change touches only this file.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f1ef;
+  --color-line: #e4e4e0;
+  --color-line-strong: #c9c9c3;
+  --color-fg: #1c1b19;
+  --color-fg-muted: #5f5e59;
+  --color-brand: #c2410c;
+  --color-brand-strong: #9a3412;
+  --color-brand-soft: #ffedd5;
+  --color-brand-fg: #ffffff;
+  --color-positive: #15803d;
+  --color-warning: #a16207;
+  --color-negative: #b91c1c;
+  --color-star: #b45309;
+
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas text-fg antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}

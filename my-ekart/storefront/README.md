@@ -1,0 +1,31 @@
+# My-Ekart storefront
+
+The public shop: Next.js 16.5 with the App Router, Cache Components (Partial Prerendering), Server Actions and the React Compiler. Phase 17 of _React: Scratch to Enterprise_. **Orders and payments are simulated.**
+
+## Run it
+
+```bash
+npm install
+npm run setup      # creates .env.local with a random SESSION_SECRET
+npm run dev        # http://localhost:3000
+npm run check      # route types, TS 7.1, ESLint, Prettier, Vitest
+npm run build && npm start
+```
+
+Demo account: `rohit@example.com` / `ekart-demo-2026`.
+
+## How it is put together
+
+| Concern              | Where                                                  | How                                                                |
+| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| Catalogue data       | `src/server/catalog.ts`                                | `'use cache'` + `cacheLife` + `cacheTag`: part of the static shell |
+| Live stock           | `getAvailability` in `catalog.ts`                      | `connection()`, uncached, streamed behind `<Suspense>`             |
+| Backend access (BFF) | `src/server/api/client.ts`, `contract.ts`              | Server-only client, every response validated with Zod              |
+| Mock backend         | `src/server/mock/`                                     | Same contract as the Spring Boot service of Phase 20               |
+| Cart                 | `src/server/cart/`                                     | Server Actions, httpOnly cart-id cookie, `refresh()`               |
+| Sign-in              | `src/server/auth/`                                     | Encrypted session cookie (JWE), Data Access Layer, `src/proxy.ts`  |
+| SEO                  | `generateMetadata`, `sitemap.ts`, `robots.ts`, JSON-LD | Product pages prerendered with `generateStaticParams`              |
+
+## Environment
+
+See `.env.example`. `SESSION_SECRET` is required; `EKART_API_URL` points at a real backend (empty = mock); `MOCK_LATENCY_MS` slows the mock down to show streaming.
