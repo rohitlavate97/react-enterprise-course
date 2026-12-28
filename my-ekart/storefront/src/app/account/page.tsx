@@ -11,6 +11,9 @@ import { formatPrice } from '@/shared/lib/money';
 export const metadata: Metadata = { title: 'Your account', robots: { index: false } };
 
 const STATUS: Record<Order['status'], string> = {
+  PENDING_PAYMENT: 'Awaiting payment',
+  PAID: 'Paid',
+  PAYMENT_FAILED: 'Payment failed',
   PLACED: 'Placed',
   PACKED: 'Packed',
   SHIPPED: 'Shipped',

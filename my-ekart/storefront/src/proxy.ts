@@ -7,13 +7,15 @@ import { buildCsp, createNonce, needsStrictCsp } from '@/shared/security/csp';
  * 1. Sets the Content-Security-Policy, with a fresh nonce on strict routes.
  *    Next.js reads the nonce from the request's CSP header and adds it to
  *    every script it renders.
- * 2. Sends signed-out visitors away from /account before rendering. This is
+ * 2. Sends signed-out visitors away from /account and /checkout before rendering. This is
  *    an OPTIMISTIC check: the page and every action check again in the DAL.
  */
+const PROTECTED = ['/account', '/checkout'];
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === '/account' || pathname.startsWith('/account/')) {
+  if (PROTECTED.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
     const session = await decryptSession(request.cookies.get(SESSION_COOKIE)?.value);
     if (!session) {
       const login = new URL('/login', request.url);
@@ -24,7 +26,8 @@ export async function proxy(request: NextRequest) {
 
   const isDev = process.env.NODE_ENV === 'development';
   const nonce = needsStrictCsp(pathname) ? createNonce() : undefined;
-  const csp = buildCsp({ nonce, isDev });
+  const provider = process.env['PAYMENT_PROVIDER_ORIGIN']; // e.g. https://checkout.provider.example
+  const csp = buildCsp({ nonce, isDev, formActionOrigins: provider ? [provider] : [] });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('Content-Security-Policy', csp);
   if (nonce) requestHeaders.set('x-nonce', nonce);

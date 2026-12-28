@@ -35,7 +35,17 @@ export const adminOrderDto = z.object({
   id: z.string(),
   number: z.string(),
   customer: z.string(),
-  status: z.enum(['PLACED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED']),
+  status: z.enum([
+    'PENDING_PAYMENT',
+    'PAID',
+    'PAYMENT_FAILED',
+    'PLACED',
+    'PACKED',
+    'SHIPPED',
+    'DELIVERED',
+    'CANCELLED',
+    'REFUNDED',
+  ]),
   total: moneyDto,
   placedAt: z.iso.datetime(),
 });
@@ -64,5 +74,14 @@ export const problemDto = z.object({
 });
 
 export type AdminProductDto = z.infer<typeof adminProductDto>;
+/** Orders the backend will refund (Phase 20: the same list as its SQL). */
+export const REFUNDABLE: readonly AdminOrderDto['status'][] = [
+  'PAID',
+  'PLACED',
+  'PACKED',
+  'SHIPPED',
+  'DELIVERED',
+];
+
 export type AdminOrderDto = z.infer<typeof adminOrderDto>;
 export type Problem = z.infer<typeof problemDto>;

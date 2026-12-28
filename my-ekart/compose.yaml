@@ -1,0 +1,74 @@
+# My-Ekart, all services, on one machine:  docker compose up --build
+#   storefront  http://localhost:3000
+#   admin       http://localhost:8081
+#   backend     http://localhost:8080  (API, SIMULATED payment page, /actuator/health)
+#
+# Secrets come from a .env file next to this one (see .env.example); compose
+# refuses to start if one is missing (${VAR:?message}).
+name: my-ekart
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ekart
+      POSTGRES_USER: ekart
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ekart -d ekart"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # No ports: only the backend reaches the database, on the internal network.
+
+  backend:
+    build: ./backend
+    image: ${REGISTRY:-ghcr.io/rohit}/my-ekart-backend:${TAG:-local}
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/ekart
+      DATABASE_USER: ekart
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?set PAYMENT_WEBHOOK_SECRET in .env}
+      PAYMENTS_SIMULATED: "true"
+      PUBLIC_API_URL: http://localhost:8080
+      SHOP_URL: http://localhost:3000
+    ports:
+      - "8080:8080"   # the browser opens the SIMULATED payment page here
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  storefront:
+    build:
+      context: ./storefront
+      args:
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    image: ${REGISTRY:-ghcr.io/rohit}/my-ekart-storefront:${TAG:-local}
+    environment:
+      EKART_API_URL: http://backend:8080   # server-to-server, inside the network
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      PAYMENT_PROVIDER_ORIGIN: http://localhost:8080   # form-action on checkout (Phase 20 finding)
+      APP_VERSION: ${TAG:-local}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin:
+    build: ./admin
+    image: ${REGISTRY:-ghcr.io/rohit}/my-ekart-admin:${TAG:-local}
+    ports:
+      - "8081:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:

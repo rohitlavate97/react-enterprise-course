@@ -1,7 +1,9 @@
 import 'server-only';
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { toAmount } from '@/shared/lib/money';
+import { createPaymentSession } from './payment-provider';
 import seed from './seed.json';
+import { SIGNATURE_HEADER, verify, webhookSecret } from './signature';
 
 /**
  * An in-process stand-in for the Spring Boot backend of Phase 20. It speaks
@@ -14,6 +16,7 @@ export interface MockRequest {
   path: string;
   query: URLSearchParams;
   headers: Headers;
+  /** Parsed JSON, or the raw string for endpoints that verify a signature. */
   body?: unknown;
 }
 
@@ -163,17 +166,27 @@ function reviewsFor(product: SeedProduct) {
 
 // --- orders ------------------------------------------------------------------
 
-const ORDERS: Record<
-  string,
-  {
-    id: string;
-    number: string;
-    status: string;
-    placedAt: string;
-    total: number;
-    itemCount: number;
-  }[]
-> = {
+type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'PAYMENT_FAILED'
+  | 'PLACED'
+  | 'PACKED'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+interface OrderRecord {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  placedAt: string;
+  total: number;
+  itemCount: number;
+  cartId?: string;
+}
+
+const SEED_ORDERS: Record<string, OrderRecord[]> = {
   [USERS[0]?.id ?? '']: [
     {
       id: 'o-1',
@@ -201,6 +214,125 @@ const ORDERS: Record<
     },
   ],
 };
+let orders = structuredClone(SEED_ORDERS);
+
+const orderBody = (order: OrderRecord) => ({
+  id: order.id,
+  number: order.number,
+  status: order.status,
+  placedAt: order.placedAt,
+  total: money(order.total),
+  itemCount: order.itemCount,
+});
+
+function findOrder(orderId: string): { userId: string; order: OrderRecord } | undefined {
+  for (const [userId, list] of Object.entries(orders)) {
+    const order = list.find((o) => o.id === orderId);
+    if (order) return { userId, order };
+  }
+  return undefined;
+}
+
+// --- checkout: idempotency and payment webhooks -------------------------------
+
+/**
+ * Idempotency keys (the IETF Idempotency-Key header): a retried POST with
+ * the same key returns the first response instead of creating a second
+ * order. Keys are scoped to the user, and a key reused with a different
+ * request is an error. A real backend stores these in the database with a
+ * unique constraint and expires them after 24 hours.
+ */
+const idempotency = new Map<string, { fingerprint: string; response: MockResponse }>();
+/** Webhook event ids already processed: providers deliver at least once. */
+const processedEvents = new Set<string>();
+let orderSeq = 130_000;
+
+const ADDRESS_FIELDS = ['fullName', 'line1', 'city', 'pincode', 'phone'] as const;
+
+function checkout(
+  userId: string,
+  cartId: string,
+  body: Record<string, unknown>,
+  key: string,
+): MockResponse {
+  const address = (body['shippingAddress'] ?? {}) as Record<string, unknown>;
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify({ cartId, address }))
+    .digest('hex');
+  const scopedKey = `${userId}:${key}`;
+  const previous = idempotency.get(scopedKey);
+  if (previous) {
+    return previous.fingerprint === fingerprint
+      ? previous.response
+      : problem(
+          422,
+          'Idempotency key reused',
+          'IDEMPOTENCY_KEY_REUSED',
+          'This key was used for a different request.',
+        );
+  }
+  if (
+    ADDRESS_FIELDS.some(
+      (f) => typeof address[f] !== 'string' || (address[f] as string).trim() === '',
+    )
+  ) {
+    return problem(400, 'Invalid address', 'INVALID_ADDRESS');
+  }
+  const cart = cartBody(cartId);
+  if (cart.items.length === 0) return problem(409, 'Your cart is empty', 'CART_EMPTY');
+  // The amount comes from the server's cart, never from the request.
+  const total = Math.round(Number(cart.total.amount) * 100);
+  const order: OrderRecord = {
+    id: randomUUID(),
+    number: `EK-2026-${String(++orderSeq)}`,
+    status: 'PENDING_PAYMENT',
+    placedAt: new Date().toISOString(),
+    total,
+    itemCount: cart.itemCount,
+    cartId,
+  };
+  (orders[userId] ??= []).unshift(order);
+  const payment = createPaymentSession({
+    orderId: order.id,
+    orderNumber: order.number,
+    amount: toAmount(total),
+    currency: 'INR',
+    returnUrl: `/checkout/complete?order=${order.id}`,
+  });
+  const response = { status: 201, body: { order: orderBody(order), payment } };
+  idempotency.set(scopedKey, { fingerprint, response });
+  return response;
+}
+
+function paymentWebhook(rawBody: unknown, headers: Headers): MockResponse {
+  if (typeof rawBody !== 'string') return problem(400, 'Raw body required', 'BAD_WEBHOOK');
+  const check = verify(rawBody, headers.get(SIGNATURE_HEADER), webhookSecret());
+  if (!check.ok) return problem(400, 'Invalid signature', 'BAD_SIGNATURE', check.reason);
+  const event = JSON.parse(rawBody) as {
+    id: string;
+    type: string;
+    data: { orderId: string; amount: string };
+  };
+  // At-least-once delivery: acknowledge duplicates without acting twice.
+  if (processedEvents.has(event.id))
+    return { status: 200, body: { received: true, duplicate: true } };
+  const found = findOrder(event.data.orderId);
+  if (!found) return problem(404, 'Order not found', 'ORDER_NOT_FOUND');
+  const { order } = found;
+  if (event.data.amount !== toAmount(order.total)) {
+    return problem(422, 'Amount mismatch', 'AMOUNT_MISMATCH');
+  }
+  if (order.status === 'PENDING_PAYMENT') {
+    if (event.type === 'payment.succeeded') {
+      order.status = 'PAID';
+      if (order.cartId) carts.delete(order.cartId); // the cart became the order
+    } else if (event.type === 'payment.failed') {
+      order.status = 'PAYMENT_FAILED';
+    }
+  }
+  processedEvents.add(event.id);
+  return { status: 200, body: { received: true } };
+}
 
 // --- router ------------------------------------------------------------------
 
@@ -358,21 +490,47 @@ export async function handleMock(req: MockRequest): Promise<MockResponse> {
   if (method === 'GET' && path === '/orders') {
     const user = userFromBearer(headers);
     if (!user) return problem(401, 'Authentication required', 'UNAUTHENTICATED');
-    const orders = (ORDERS[user.id] ?? []).map((o) => ({ ...o, total: money(o.total) }));
+    const list = (orders[user.id] ?? []).map(orderBody);
     return {
       status: 200,
       body: {
-        content: orders,
-        page: { size: 20, number: 0, totalElements: orders.length, totalPages: 1 },
+        content: list,
+        page: { size: 20, number: 0, totalElements: list.length, totalPages: 1 },
       },
     };
   }
 
+  if (method === 'GET' && (m = /^\/orders\/([\w-]+)$/.exec(path))) {
+    const user = userFromBearer(headers);
+    if (!user) return problem(401, 'Authentication required', 'UNAUTHENTICATED');
+    const found = findOrder(m[1] ?? '');
+    // Someone else's order is "not found", not "forbidden": no hint that it exists.
+    if (found?.userId !== user.id) return problem(404, 'Order not found', 'ORDER_NOT_FOUND');
+    return { status: 200, body: orderBody(found.order) };
+  }
+
+  if (method === 'POST' && path === '/checkout') {
+    const user = userFromBearer(headers);
+    if (!user) return problem(401, 'Authentication required', 'UNAUTHENTICATED');
+    const cartId = headers.get('x-cart-id');
+    if (!cartId) return problem(400, 'Missing cart id', 'CART_ID_REQUIRED');
+    const key = headers.get('idempotency-key');
+    if (!key || key.length < 16 || key.length > 64) {
+      return problem(400, 'Idempotency-Key header required', 'IDEMPOTENCY_KEY_REQUIRED');
+    }
+    return checkout(user.id, cartId, body, key);
+  }
+
+  if (method === 'POST' && path === '/payments/webhook') return paymentWebhook(req.body, headers);
+
   return problem(404, 'Not found', 'NOT_FOUND');
 }
 
-/** Test helper: forget carts and tokens. */
+/** Test helper: back to the seed state. */
 export function resetMockBackend() {
   carts.clear();
   tokens.clear();
+  idempotency.clear();
+  processedEvents.clear();
+  orders = structuredClone(SEED_ORDERS);
 }

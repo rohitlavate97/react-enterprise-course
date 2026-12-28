@@ -1,0 +1,48 @@
+# Defaults for local development. Every value that differs per environment
+# comes from an environment variable (12-factor); secrets have no default.
+spring:
+  application:
+    name: my-ekart-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ekart}
+    username: ${DATABASE_USER:ekart}
+    password: ${DATABASE_PASSWORD}
+  flyway:
+    locations: classpath:db/migration
+  threads:
+    virtual:
+      enabled: true          # Java 21 virtual threads for request handling
+  mvc:
+    problemdetails:
+      enabled: true          # RFC 9457 Problem Details for framework errors
+
+server:
+  port: 8080
+  shutdown: graceful         # finish in-flight requests on SIGTERM (docker stop)
+  forward-headers-strategy: framework
+
+ekart:
+  jwt:
+    secret: ${JWT_SECRET}    # base64, at least 32 bytes
+    ttl: 1h
+  payments:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+    # SIMULATED provider: hosted page served by this app, webhook sent to itself.
+    simulated: ${PAYMENTS_SIMULATED:true}
+    public-url: ${PUBLIC_API_URL:http://localhost:8080}
+    shop-url: ${SHOP_URL:http://localhost:3000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true        # /actuator/health/liveness and /readiness
+
+logging:
+  structured:
+    format:
+      console: ecs           # JSON log lines (Elastic Common Schema)

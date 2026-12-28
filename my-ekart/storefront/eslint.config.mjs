@@ -45,7 +45,9 @@ export default defineConfig([
               message: 'Features must not depend on routes; move the code into the feature.',
             },
             {
-              target: ['./src/features', './src/app'],
+              // The simulated payment page (src/app/sim-pay) is the one route
+              // that is part of the simulation itself.
+              target: ['./src/features', './src/app/!(sim-pay)/**/*', './src/app/*.{ts,tsx}'],
               from: './src/mock',
               message: 'Only the API client may use the mock backend.',
             },

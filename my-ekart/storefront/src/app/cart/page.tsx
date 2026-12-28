@@ -122,13 +122,12 @@ async function CartContents() {
             Add {formatPrice(49_900 - cart.subtotal)} more for free delivery.
           </p>
         )}
-        <button
-          type="button"
-          disabled
-          className="mt-4 min-h-11 w-full rounded-control bg-brand font-semibold text-brand-fg opacity-60"
+        <Link
+          href="/checkout"
+          className="mt-4 flex min-h-11 w-full items-center justify-center rounded-control bg-brand font-semibold text-brand-fg"
         >
-          Checkout (Phase 20)
-        </button>
+          Proceed to checkout
+        </Link>
       </aside>
     </div>
   );

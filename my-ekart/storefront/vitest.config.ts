@@ -28,7 +28,7 @@ export default defineConfig({
       reporter: ['text-summary', 'html', 'json-summary'],
       // Floors, not goals: they stop a pull request that deletes tests or adds
       // untested logic, set a little below today's numbers.
-      thresholds: { lines: 78, functions: 70, branches: 75, statements: 76 },
+      thresholds: { lines: 84, functions: 76, branches: 79, statements: 82 },
     },
   },
 });

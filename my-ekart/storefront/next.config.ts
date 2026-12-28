@@ -8,8 +8,11 @@ const nextConfig: NextConfig = {
   // React Compiler 1.0 (Phase 16), through Next's own SWC integration.
   reactCompiler: true,
   poweredByHeader: false,
-  // Baseline security headers for every response. A Content-Security-Policy
-  // with nonces is Phase 19's topic.
+  // Phase 20: a self-contained server in .next/standalone (only the
+  // node_modules files it needs) for a small Docker image.
+  output: 'standalone',
+  // Baseline security headers for every response. The Content-Security-Policy
+  // is set per route by the proxy (Phase 19).
   async headers() {
     return [
       {

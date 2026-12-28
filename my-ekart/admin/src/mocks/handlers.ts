@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { Permission } from '@/shared/auth/permissions';
+import { REFUNDABLE } from '@/shared/api/contract';
 import { toAmount, parseAmount } from '@/shared/lib/money';
 import { audit, db, type ProductRow } from './data';
 import { DEMO_PASSWORD, ROLE_PERMISSIONS, STAFF } from './rbac';
@@ -131,7 +132,7 @@ export const handlers = [
     if (auth.error) return auth.error;
     const order = db.orders.find((o) => o.id === params['id']);
     if (!order) return problem(404, 'Order not found', 'ORDER_NOT_FOUND');
-    if (order.status === 'REFUNDED' || order.status === 'CANCELLED') {
+    if (!REFUNDABLE.includes(order.status)) {
       return problem(
         409,
         'Order cannot be refunded',

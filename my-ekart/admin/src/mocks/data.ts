@@ -1,3 +1,4 @@
+import type { AdminOrderDto } from '@/shared/api/contract';
 import seedProducts from './products.json';
 
 export interface ProductRow {
@@ -15,7 +16,7 @@ export interface OrderRow {
   id: string;
   number: string;
   customer: string;
-  status: 'PLACED' | 'PACKED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
+  status: AdminOrderDto['status'];
   total: number;
   placedAt: string;
 }

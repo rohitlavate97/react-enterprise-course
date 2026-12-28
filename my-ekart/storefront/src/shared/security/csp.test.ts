@@ -39,4 +39,11 @@ describe('Content-Security-Policy', () => {
     expect(nonces.size).toBe(100);
     expect(createNonce()).toMatch(/^[A-Za-z0-9+/]{22}==$/);
   });
+
+  it('lets forms hand over to the payment provider when one is configured', () => {
+    expect(buildCsp({ formActionOrigins: ['https://pay.example'] })).toContain(
+      "form-action 'self' https://pay.example;",
+    );
+    expect(buildCsp({})).toContain("form-action 'self';");
+  });
 });

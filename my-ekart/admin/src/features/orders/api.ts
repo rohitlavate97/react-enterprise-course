@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { adminOrderDto, type AdminOrderDto } from '@/shared/api/contract';
+import { adminOrderDto, REFUNDABLE, type AdminOrderDto } from '@/shared/api/contract';
 import { http } from '@/shared/api/http';
 import { parseAmount, type Paise } from '@/shared/lib/money';
 
@@ -28,5 +28,4 @@ export function useRefund() {
   });
 }
 
-export const isRefundable = (order: AdminOrder) =>
-  order.status !== 'REFUNDED' && order.status !== 'CANCELLED';
+export const isRefundable = (order: AdminOrder) => REFUNDABLE.includes(order.status);

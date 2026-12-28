@@ -87,10 +87,42 @@ export const loginResponseDto = z.object({
 export const orderDto = z.object({
   id: z.string(),
   number: z.string(),
-  status: z.enum(['PLACED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
+  status: z.enum([
+    'PENDING_PAYMENT',
+    'PAID',
+    'PAYMENT_FAILED',
+    'PLACED',
+    'PACKED',
+    'SHIPPED',
+    'DELIVERED',
+    'CANCELLED',
+  ]),
   placedAt: z.iso.datetime(),
   total: moneyDto,
   itemCount: z.number().int().positive(),
+});
+
+function isSafeRedirect(url: string): boolean {
+  if (url.startsWith('/') && !url.startsWith('//')) return true;
+  try {
+    const { protocol, hostname } = new URL(url);
+    return (
+      protocol === 'https:' ||
+      (protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const checkoutResponseDto = z.object({
+  order: orderDto,
+  payment: z.object({
+    sessionId: z.string(),
+    // A same-site path (the mock), the provider's https URL, or http on
+    // localhost (docker compose). Never javascript: or another scheme.
+    redirectUrl: z.string().refine(isSafeRedirect, { error: 'Unexpected payment redirect URL' }),
+  }),
 });
 
 export const problemDto = z.object({
