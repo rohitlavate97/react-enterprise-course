@@ -10,7 +10,7 @@ Runnable code for the 20-phase course. Each project is a separate folder.
 | `mui-lab/`    | Phase 14 comparison: NeoBank screen in MUI | 14     |
 | `my-ekart/`   | My-Ekart – Full-stack E-Commerce           | 17–20  |
 
-My-Ekart has several apps: `my-ekart/storefront/` (Next.js, from Phase 17) and, later, the admin, end-to-end tests and backend.
+My-Ekart has several apps: `my-ekart/storefront/` (Next.js, Phase 17), `my-ekart/e2e/` (Playwright, Phase 18), `my-ekart/admin/` (Vite back office with RBAC, Phase 19) and, in Phase 20, the backend.
 
 Folders appear as the course reaches them. `phase-notes/` holds the handoff block for each phase.
 

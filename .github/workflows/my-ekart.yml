@@ -1,4 +1,5 @@
-# My-Ekart: unit and integration tests, production build, end-to-end tests.
+# My-Ekart: quality gates for the storefront and the admin app – types, lint,
+# format, tests with coverage floors, dependency audits, bundle budget, E2E.
 name: My-Ekart
 
 on:
@@ -35,9 +36,12 @@ jobs:
           cache: npm
           cache-dependency-path: my-ekart/storefront/package-lock.json
       - run: npm ci
+      - name: Known vulnerabilities in production dependencies
+        run: npm audit --audit-level=high --omit=dev
       - name: Types (TypeScript 7.1 and 6.0)
         run: npm run typecheck && npm run typecheck:6
-      - run: npm run lint
+      - name: Lint (includes the feature-boundary rules)
+        run: npm run lint
       - run: npm run format:check
       - name: Tests with coverage floors
         run: npm run test:coverage
@@ -48,6 +52,47 @@ jobs:
           name: storefront-coverage
           path: my-ekart/storefront/coverage/
           retention-days: 14
+
+  admin:
+    name: Admin – checks, tests, bundle budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: my-ekart/admin
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: my-ekart/admin/.nvmrc
+          cache: npm
+          cache-dependency-path: my-ekart/admin/package-lock.json
+      - run: npm ci
+      - name: Known vulnerabilities in production dependencies
+        run: npm audit --audit-level=high --omit=dev
+      - name: Types (TypeScript 7.1 and 6.0)
+        run: npm run typecheck && npm run typecheck:6
+      - run: npm run lint
+      - run: npm run format:check
+      - name: Tests with coverage floors (includes the permission matrix)
+        run: npm run test:coverage
+      - name: Production build with bundle budget
+        run: npm run build
+
+  dependency-review:
+    name: Dependency review (new packages in this pull request)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      # Fails the pull request if it adds a package with a known high or
+      # critical vulnerability, or one under a licence the company does not
+      # allow. npm audit checks what is installed; this checks what changes.
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          deny-licenses: GPL-3.0, AGPL-3.0
 
   e2e:
     name: End-to-end (Playwright)

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { FiltersForm } from '@/components/FiltersForm';
-import { Pagination } from '@/components/Pagination';
-import { ProductGrid, ProductGridSkeleton } from '@/components/ProductCard';
-import { parseFilters } from '@/lib/filters';
-import { getCategories, searchProducts } from '@/server/catalog';
+import { FiltersForm } from '@/features/catalogue';
+import { Pagination } from '@/features/catalogue';
+import { ProductGrid, ProductGridSkeleton } from '@/features/catalogue';
+import { parseFilters } from '@/features/catalogue';
+import { getCategories, searchProducts } from '@/features/catalogue/server';
 
 export const metadata: Metadata = {
   title: 'All products',

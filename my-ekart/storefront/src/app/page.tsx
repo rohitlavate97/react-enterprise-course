@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { ProductGrid } from '@/components/ProductCard';
-import { DEFAULT_FILTERS } from '@/lib/filters';
-import { getCategories, searchProducts } from '@/server/catalog';
+import { ProductGrid } from '@/features/catalogue';
+import { DEFAULT_FILTERS } from '@/features/catalogue';
+import { getCategories, searchProducts } from '@/features/catalogue/server';
 
 /**
  * The home page reads only cached catalogue data, so the whole page is

@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import { SiteFooter } from '@/components/SiteFooter';
-import { SiteHeader } from '@/components/SiteHeader';
-import { siteUrl } from '@/lib/site';
+import { SiteFooter } from '@/app/_components/SiteFooter';
+import { SiteHeader } from '@/app/_components/SiteHeader';
+import { siteUrl } from '@/shared/lib/site';
 import './globals.css';
 
 // Self-hosted: the build never calls Google Fonts, so it works in CI and

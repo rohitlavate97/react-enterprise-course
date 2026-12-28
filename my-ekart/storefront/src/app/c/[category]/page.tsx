@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { ProductGrid, ProductGridSkeleton } from '@/components/ProductCard';
-import { DEFAULT_FILTERS } from '@/lib/filters';
-import { getCategories, searchProducts } from '@/server/catalog';
+import { ProductGrid, ProductGridSkeleton } from '@/features/catalogue';
+import { DEFAULT_FILTERS } from '@/features/catalogue';
+import { getCategories, searchProducts } from '@/features/catalogue/server';
 
 /** Six category landing pages, generated at build time (SSG): ● in the build output. */
 export async function generateStaticParams() {

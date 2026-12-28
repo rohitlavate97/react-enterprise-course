@@ -3,13 +3,18 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { Price } from '@/components/Price';
-import { Rating } from '@/components/Rating';
-import { toAmount } from '@/lib/money';
-import { siteUrl } from '@/lib/site';
-import { getAllSlugs, getCategories, getProduct } from '@/server/catalog';
-import { Availability, AvailabilitySkeleton } from './Availability';
-import { Reviews } from './Reviews';
+import { Price } from '@/features/catalogue';
+import { Rating } from '@/features/catalogue';
+import { toAmount } from '@/shared/lib/money';
+import { siteUrl } from '@/shared/lib/site';
+import {
+  Availability,
+  AvailabilitySkeleton,
+  getAllSlugs,
+  getCategories,
+  getProduct,
+  Reviews,
+} from '@/features/catalogue/server';
 
 /**
  * Every known product is prerendered at build time. A product added later

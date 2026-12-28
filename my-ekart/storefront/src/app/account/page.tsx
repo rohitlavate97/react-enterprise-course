@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { formatPrice, parseAmount } from '@/lib/money';
-import type { Order } from '@/lib/types';
-import { api, ApiError } from '@/server/api/client';
-import { orderDto, pageDto } from '@/server/api/contract';
-import { logout } from '@/server/auth/actions';
-import { requireSession } from '@/server/auth/dal';
+import type { Order } from '@/features/account';
+import { getMyOrders } from '@/features/account/server';
+import { logout } from '@/features/auth/server';
+import { ApiError } from '@/shared/api/client';
+import { formatPrice } from '@/shared/lib/money';
 
 export const metadata: Metadata = { title: 'Your account', robots: { index: false } };
 
@@ -19,7 +19,14 @@ const STATUS: Record<Order['status'], string> = {
 };
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
 
-export default function AccountPage() {
+/**
+ * A strict-CSP route (see shared/security/csp.ts): rendered per request,
+ * so every script can carry this response's nonce. No static shell.
+ */
+export const instant = false;
+
+export default async function AccountPage() {
+  await connection();
   return (
     <Suspense fallback={<div className="h-64 animate-pulse rounded-card bg-surface" />}>
       <AccountContent />
@@ -28,25 +35,22 @@ export default function AccountPage() {
 }
 
 async function AccountContent() {
-  // The real check. The proxy only redirected early when no cookie was present.
-  const session = await requireSession('/account');
-  let orders: Order[];
+  let account: Awaited<ReturnType<typeof getMyOrders>>;
   try {
-    const page = await api('/orders', pageDto(orderDto), {
-      headers: { authorization: `Bearer ${session.accessToken}` },
-    });
-    orders = page.content.map((o) => ({ ...o, total: parseAmount(o.total.amount) }));
+    // The real check happens inside: the proxy only redirected early.
+    account = await getMyOrders('/account');
   } catch (error) {
     // The backend token expired before our cookie did: sign in again.
     if (error instanceof ApiError && error.status === 401) redirect('/login?next=/account');
     throw error;
   }
+  const { fullName, email, orders } = account;
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Hello, {session.fullName}</h1>
-          <p className="text-sm text-fg-muted">{session.email}</p>
+          <h1 className="text-2xl font-bold">Hello, {fullName}</h1>
+          <p className="text-sm text-fg-muted">{email}</p>
         </div>
         <form action={logout}>
           <button

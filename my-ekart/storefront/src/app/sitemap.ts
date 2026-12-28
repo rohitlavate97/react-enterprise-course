@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { siteUrl } from '@/lib/site';
-import { getAllSlugs, getCategories } from '@/server/catalog';
+import { siteUrl } from '@/shared/lib/site';
+import { getAllSlugs, getCategories } from '@/features/catalogue/server';
 
 /** /sitemap.xml, built from the same cached catalogue as the pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

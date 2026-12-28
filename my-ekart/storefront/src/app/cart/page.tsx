@@ -1,14 +1,21 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { formatPrice } from '@/lib/money';
-import { getCart } from '@/server/cart/cart';
-import { updateCartLine } from '@/server/cart/actions';
+import { formatPrice } from '@/shared/lib/money';
+import { getCart, updateCartLine } from '@/features/cart/server';
 
 export const metadata: Metadata = { title: 'Your cart', robots: { index: false } };
 
-export default function CartPage() {
+/**
+ * A strict-CSP route (see shared/security/csp.ts): rendered per request,
+ * so every script can carry this response's nonce. No static shell.
+ */
+export const instant = false;
+
+export default async function CartPage() {
+  await connection();
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Your cart</h1>

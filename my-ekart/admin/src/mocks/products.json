@@ -1,0 +1,434 @@
+[
+  {
+    "id": "6e0c0001-1b2a-4c3d-9e8f-000000000001",
+    "slug": "boltune-wireless-earbuds-pro",
+    "name": "Boltune Wireless Earbuds Pro",
+    "category": "electronics",
+    "price": 299900,
+    "stock": 150,
+    "active": true
+  },
+  {
+    "id": "6e0c0002-1b2a-4c3d-9e8f-000000000002",
+    "slug": "zentra-6-5-inch-smartphone-128-gb",
+    "name": "Zentra 6.5\" Smartphone 128 GB",
+    "category": "electronics",
+    "price": 1599900,
+    "stock": 12,
+    "active": true
+  },
+  {
+    "id": "6e0c0003-1b2a-4c3d-9e8f-000000000003",
+    "slug": "soundarc-bluetooth-speaker",
+    "name": "SoundArc Bluetooth Speaker",
+    "category": "electronics",
+    "price": 189900,
+    "stock": 1,
+    "active": true
+  },
+  {
+    "id": "6e0c0004-1b2a-4c3d-9e8f-000000000004",
+    "slug": "voltmax-20000-mah-power-bank",
+    "name": "VoltMax 20000 mAh Power Bank",
+    "category": "electronics",
+    "price": 149900,
+    "stock": 7,
+    "active": true
+  },
+  {
+    "id": "6e0c0005-1b2a-4c3d-9e8f-000000000005",
+    "slug": "pixelview-24-inch-ips-monitor",
+    "name": "Pixelview 24\" IPS Monitor",
+    "category": "electronics",
+    "price": 849900,
+    "stock": 3,
+    "active": true
+  },
+  {
+    "id": "6e0c0006-1b2a-4c3d-9e8f-000000000006",
+    "slug": "typeease-mechanical-keyboard",
+    "name": "TypeEase Mechanical Keyboard",
+    "category": "electronics",
+    "price": 349900,
+    "stock": 25,
+    "active": true
+  },
+  {
+    "id": "6e0c0007-1b2a-4c3d-9e8f-000000000007",
+    "slug": "glidemouse-wireless-mouse",
+    "name": "GlideMouse Wireless Mouse",
+    "category": "electronics",
+    "price": 69900,
+    "stock": 40,
+    "active": true
+  },
+  {
+    "id": "6e0c0008-1b2a-4c3d-9e8f-000000000008",
+    "slug": "fitpulse-smartwatch",
+    "name": "FitPulse Smartwatch",
+    "category": "electronics",
+    "price": 399900,
+    "stock": 0,
+    "active": true
+  },
+  {
+    "id": "6e0c0009-1b2a-4c3d-9e8f-000000000009",
+    "slug": "tri-ply-stainless-steel-kadai-24-cm",
+    "name": "Tri-Ply Stainless Steel Kadai 24 cm",
+    "category": "home-kitchen",
+    "price": 219900,
+    "stock": 150,
+    "active": true
+  },
+  {
+    "id": "6e0c0010-1b2a-4c3d-9e8f-000000000010",
+    "slug": "aquapure-ro-water-purifier",
+    "name": "AquaPure RO Water Purifier",
+    "category": "home-kitchen",
+    "price": 1199900,
+    "stock": 12,
+    "active": true
+  },
+  {
+    "id": "6e0c0011-1b2a-4c3d-9e8f-000000000011",
+    "slug": "brewmate-electric-kettle-1-5-l",
+    "name": "BrewMate Electric Kettle 1.5 L",
+    "category": "home-kitchen",
+    "price": 89900,
+    "stock": 1,
+    "active": true
+  },
+  {
+    "id": "6e0c0012-1b2a-4c3d-9e8f-000000000012",
+    "slug": "freshlock-glass-containers-set-of-6",
+    "name": "FreshLock Glass Containers (Set of 6)",
+    "category": "home-kitchen",
+    "price": 129900,
+    "stock": 7,
+    "active": true
+  },
+  {
+    "id": "6e0c0013-1b2a-4c3d-9e8f-000000000013",
+    "slug": "spinpro-mixer-grinder-750-w",
+    "name": "SpinPro Mixer Grinder 750 W",
+    "category": "home-kitchen",
+    "price": 329900,
+    "stock": 3,
+    "active": true
+  },
+  {
+    "id": "6e0c0014-1b2a-4c3d-9e8f-000000000014",
+    "slug": "cosycotton-bedsheet-double",
+    "name": "CosyCotton Bedsheet Double",
+    "category": "home-kitchen",
+    "price": 119900,
+    "stock": 25,
+    "active": true
+  },
+  {
+    "id": "6e0c0015-1b2a-4c3d-9e8f-000000000015",
+    "slug": "nonstick-dosa-tawa-28-cm",
+    "name": "NonStick Dosa Tawa 28 cm",
+    "category": "home-kitchen",
+    "price": 99900,
+    "stock": 40,
+    "active": true
+  },
+  {
+    "id": "6e0c0016-1b2a-4c3d-9e8f-000000000016",
+    "slug": "brighthome-led-bulb-12-w-pack-of-4",
+    "name": "BrightHome LED Bulb 12 W (Pack of 4)",
+    "category": "home-kitchen",
+    "price": 49900,
+    "stock": 0,
+    "active": true
+  },
+  {
+    "id": "6e0c0017-1b2a-4c3d-9e8f-000000000017",
+    "slug": "classic-cotton-kurta",
+    "name": "Classic Cotton Kurta",
+    "category": "fashion",
+    "price": 89900,
+    "stock": 150,
+    "active": true
+  },
+  {
+    "id": "6e0c0018-1b2a-4c3d-9e8f-000000000018",
+    "slug": "strideflex-running-shoes",
+    "name": "StrideFlex Running Shoes",
+    "category": "fashion",
+    "price": 249900,
+    "stock": 12,
+    "active": true
+  },
+  {
+    "id": "6e0c0019-1b2a-4c3d-9e8f-000000000019",
+    "slug": "everyday-denim-jeans-slim-fit",
+    "name": "Everyday Denim Jeans Slim Fit",
+    "category": "fashion",
+    "price": 159900,
+    "stock": 1,
+    "active": true
+  },
+  {
+    "id": "6e0c0020-1b2a-4c3d-9e8f-000000000020",
+    "slug": "monsoon-waterproof-jacket",
+    "name": "Monsoon Waterproof Jacket",
+    "category": "fashion",
+    "price": 219900,
+    "stock": 7,
+    "active": true
+  },
+  {
+    "id": "6e0c0021-1b2a-4c3d-9e8f-000000000021",
+    "slug": "silk-blend-saree",
+    "name": "Silk Blend Saree",
+    "category": "fashion",
+    "price": 349900,
+    "stock": 3,
+    "active": true
+  },
+  {
+    "id": "6e0c0022-1b2a-4c3d-9e8f-000000000022",
+    "slug": "urban-laptop-backpack-30-l",
+    "name": "Urban Laptop Backpack 30 L",
+    "category": "fashion",
+    "price": 179900,
+    "stock": 25,
+    "active": true
+  },
+  {
+    "id": "6e0c0023-1b2a-4c3d-9e8f-000000000023",
+    "slug": "leather-bifold-wallet",
+    "name": "Leather Bifold Wallet",
+    "category": "fashion",
+    "price": 79900,
+    "stock": 40,
+    "active": true
+  },
+  {
+    "id": "6e0c0024-1b2a-4c3d-9e8f-000000000024",
+    "slug": "linen-casual-shirt",
+    "name": "Linen Casual Shirt",
+    "category": "fashion",
+    "price": 129900,
+    "stock": 0,
+    "active": true
+  },
+  {
+    "id": "6e0c0025-1b2a-4c3d-9e8f-000000000025",
+    "slug": "the-patient-investor",
+    "name": "The Patient Investor",
+    "category": "books",
+    "price": 49900,
+    "stock": 150,
+    "active": true
+  },
+  {
+    "id": "6e0c0026-1b2a-4c3d-9e8f-000000000026",
+    "slug": "monsoon-letters",
+    "name": "Monsoon Letters",
+    "category": "books",
+    "price": 39900,
+    "stock": 12,
+    "active": true
+  },
+  {
+    "id": "6e0c0027-1b2a-4c3d-9e8f-000000000027",
+    "slug": "clean-react",
+    "name": "Clean React",
+    "category": "books",
+    "price": 89900,
+    "stock": 1,
+    "active": true
+  },
+  {
+    "id": "6e0c0028-1b2a-4c3d-9e8f-000000000028",
+    "slug": "atlas-of-indian-railways",
+    "name": "Atlas of Indian Railways",
+    "category": "books",
+    "price": 129900,
+    "stock": 7,
+    "active": true
+  },
+  {
+    "id": "6e0c0029-1b2a-4c3d-9e8f-000000000029",
+    "slug": "spoken-sanskrit-in-30-days",
+    "name": "Spoken Sanskrit in 30 Days",
+    "category": "books",
+    "price": 34900,
+    "stock": 3,
+    "active": true
+  },
+  {
+    "id": "6e0c0030-1b2a-4c3d-9e8f-000000000030",
+    "slug": "startup-ledger",
+    "name": "Startup Ledger",
+    "category": "books",
+    "price": 59900,
+    "stock": 25,
+    "active": true
+  },
+  {
+    "id": "6e0c0031-1b2a-4c3d-9e8f-000000000031",
+    "slug": "little-explorers-space",
+    "name": "Little Explorers: Space",
+    "category": "books",
+    "price": 29900,
+    "stock": 40,
+    "active": true
+  },
+  {
+    "id": "6e0c0032-1b2a-4c3d-9e8f-000000000032",
+    "slug": "mindful-mornings",
+    "name": "Mindful Mornings",
+    "category": "books",
+    "price": 24900,
+    "stock": 0,
+    "active": true
+  },
+  {
+    "id": "6e0c0033-1b2a-4c3d-9e8f-000000000033",
+    "slug": "progrip-yoga-mat-6-mm",
+    "name": "ProGrip Yoga Mat 6 mm",
+    "category": "sports",
+    "price": 79900,
+    "stock": 150,
+    "active": true
+  },
+  {
+    "id": "6e0c0034-1b2a-4c3d-9e8f-000000000034",
+    "slug": "cricket-bat-english-willow",
+    "name": "Cricket Bat English Willow",
+    "category": "sports",
+    "price": 549900,
+    "stock": 12,
+    "active": true
+  },
+  {
+    "id": "6e0c0035-1b2a-4c3d-9e8f-000000000035",
+    "slug": "adjustable-dumbbells-2-x-10-kg",
+    "name": "Adjustable Dumbbells 2 × 10 kg",
+    "category": "sports",
+    "price": 329900,
+    "stock": 1,
+    "active": true
+  },
+  {
+    "id": "6e0c0036-1b2a-4c3d-9e8f-000000000036",
+    "slug": "traillite-hiking-backpack-40-l",
+    "name": "TrailLite Hiking Backpack 40 L",
+    "category": "sports",
+    "price": 279900,
+    "stock": 7,
+    "active": true
+  },
+  {
+    "id": "6e0c0037-1b2a-4c3d-9e8f-000000000037",
+    "slug": "badminton-racquet-pair",
+    "name": "Badminton Racquet Pair",
+    "category": "sports",
+    "price": 119900,
+    "stock": 3,
+    "active": true
+  },
+  {
+    "id": "6e0c0038-1b2a-4c3d-9e8f-000000000038",
+    "slug": "hydrosteel-bottle-1-l",
+    "name": "HydroSteel Bottle 1 L",
+    "category": "sports",
+    "price": 69900,
+    "stock": 25,
+    "active": true
+  },
+  {
+    "id": "6e0c0039-1b2a-4c3d-9e8f-000000000039",
+    "slug": "football-size-5",
+    "name": "Football Size 5",
+    "category": "sports",
+    "price": 59900,
+    "stock": 40,
+    "active": true
+  },
+  {
+    "id": "6e0c0040-1b2a-4c3d-9e8f-000000000040",
+    "slug": "resistance-bands-set",
+    "name": "Resistance Bands Set",
+    "category": "sports",
+    "price": 54900,
+    "stock": 0,
+    "active": true
+  },
+  {
+    "id": "6e0c0041-1b2a-4c3d-9e8f-000000000041",
+    "slug": "aloe-vera-gel-300-ml",
+    "name": "Aloe Vera Gel 300 ml",
+    "category": "beauty",
+    "price": 24900,
+    "stock": 150,
+    "active": true
+  },
+  {
+    "id": "6e0c0042-1b2a-4c3d-9e8f-000000000042",
+    "slug": "vitamin-c-face-serum-30-ml",
+    "name": "Vitamin C Face Serum 30 ml",
+    "category": "beauty",
+    "price": 59900,
+    "stock": 12,
+    "active": true
+  },
+  {
+    "id": "6e0c0043-1b2a-4c3d-9e8f-000000000043",
+    "slug": "herbal-shampoo-650-ml",
+    "name": "Herbal Shampoo 650 ml",
+    "category": "beauty",
+    "price": 39900,
+    "stock": 1,
+    "active": true
+  },
+  {
+    "id": "6e0c0044-1b2a-4c3d-9e8f-000000000044",
+    "slug": "matte-sunscreen-spf-50",
+    "name": "Matte Sunscreen SPF 50",
+    "category": "beauty",
+    "price": 44900,
+    "stock": 7,
+    "active": true
+  },
+  {
+    "id": "6e0c0045-1b2a-4c3d-9e8f-000000000045",
+    "slug": "beard-grooming-kit",
+    "name": "Beard Grooming Kit",
+    "category": "beauty",
+    "price": 149900,
+    "stock": 3,
+    "active": true
+  },
+  {
+    "id": "6e0c0046-1b2a-4c3d-9e8f-000000000046",
+    "slug": "kumkumadi-night-cream-50-g",
+    "name": "Kumkumadi Night Cream 50 g",
+    "category": "beauty",
+    "price": 69900,
+    "stock": 25,
+    "active": true
+  },
+  {
+    "id": "6e0c0047-1b2a-4c3d-9e8f-000000000047",
+    "slug": "rose-water-toner-200-ml",
+    "name": "Rose Water Toner 200 ml",
+    "category": "beauty",
+    "price": 19900,
+    "stock": 40,
+    "active": true
+  },
+  {
+    "id": "6e0c0048-1b2a-4c3d-9e8f-000000000048",
+    "slug": "charcoal-face-wash-150-ml",
+    "name": "Charcoal Face Wash 150 ml",
+    "category": "beauty",
+    "price": 24900,
+    "stock": 0,
+    "active": true
+  }
+]
