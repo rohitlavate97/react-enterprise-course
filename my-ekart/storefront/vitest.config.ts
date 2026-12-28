@@ -17,5 +17,18 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        'src/app/**/{layout,page,not-found,error}.tsx',
+      ],
+      reporter: ['text-summary', 'html', 'json-summary'],
+      // Floors, not goals: they stop a pull request that deletes tests or adds
+      // untested logic, set a little below today's numbers.
+      thresholds: { lines: 78, functions: 70, branches: 75, statements: 76 },
+    },
   },
 });

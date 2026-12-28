@@ -4,13 +4,21 @@ import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { AddToCartState } from '@/server/cart/actions';
 
+/**
+ * aria-disabled, not disabled: a disabled button loses focus, so a keyboard
+ * user who pressed Enter was left on <body> after every add (Phase 18
+ * finding). The click is still ignored while the action runs.
+ */
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="min-h-11 flex-1 rounded-control bg-brand px-6 font-semibold text-brand-fg hover:bg-brand-strong disabled:opacity-70"
+      aria-disabled={pending}
+      onClick={(event) => {
+        if (pending) event.preventDefault();
+      }}
+      className="min-h-11 flex-1 rounded-control bg-brand px-6 font-semibold text-brand-fg hover:bg-brand-strong aria-disabled:opacity-70"
     >
       {pending ? 'Adding…' : 'Add to cart'}
     </button>

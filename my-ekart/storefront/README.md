@@ -9,6 +9,7 @@ npm install
 npm run setup      # creates .env.local with a random SESSION_SECRET
 npm run dev        # http://localhost:3000
 npm run check      # route types, TS 7.1, ESLint, Prettier, Vitest
+npm run test:coverage   # with coverage floors (vitest.config.ts)
 npm run build && npm start
 ```
 
@@ -29,3 +30,7 @@ Demo account: `rohit@example.com` / `ekart-demo-2026`.
 ## Environment
 
 See `.env.example`. `SESSION_SECRET` is required; `EKART_API_URL` points at a real backend (empty = mock); `MOCK_LATENCY_MS` slows the mock down to show streaming.
+
+## Tests
+
+Unit and integration tests run in Vitest (`src/**/*.test.ts(x)`): pure logic, the mock backend through the real client and contract, Server Actions and the DAL with `next/headers` replaced by a cookie jar (`src/test/next.ts`), the HTTP client against MSW, the proxy with `NextRequest`, and Client and leaf Server Components with Testing Library. End-to-end tests are in `../e2e`.

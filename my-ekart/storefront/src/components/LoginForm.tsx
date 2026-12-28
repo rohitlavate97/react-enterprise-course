@@ -58,8 +58,12 @@ export function LoginForm({ next }: { next: string }) {
       </div>
       <button
         type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-control bg-brand font-semibold text-brand-fg hover:bg-brand-strong disabled:opacity-70"
+        // aria-disabled keeps keyboard focus on the button (see AddToCartForm).
+        aria-disabled={pending}
+        onClick={(event) => {
+          if (pending) event.preventDefault();
+        }}
+        className="min-h-11 rounded-control bg-brand font-semibold text-brand-fg hover:bg-brand-strong aria-disabled:opacity-70"
       >
         {pending ? 'Signing in…' : 'Sign in'}
       </button>

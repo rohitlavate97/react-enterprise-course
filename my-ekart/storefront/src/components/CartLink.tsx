@@ -31,12 +31,13 @@ export async function CartLink() {
       className="inline-flex min-h-10 items-center gap-1.5 font-medium hover:text-brand"
     >
       <CartIcon />
-      <span>Cart</span>
-      <span
-        aria-label={`${String(itemCount)} ${itemCount === 1 ? 'item' : 'items'}`}
-        className="min-w-6 rounded-full bg-brand px-1.5 text-center text-xs leading-6 font-semibold text-brand-fg"
-      >
-        {itemCount}
+      <span>Cart</span>{' '}
+      {/* The name must contain the visible text (WCAG 2.5.3), so no aria-label:
+          the words come from the content. The space between the spans is
+          invisible in a flex row but keeps the name "Cart 3 items", not
+          "Cart3 items" (both found by tests in Phase 18). */}
+      <span className="min-w-6 rounded-full bg-brand px-1.5 text-center text-xs leading-6 font-semibold text-brand-fg">
+        {itemCount} <span className="sr-only">{itemCount === 1 ? 'item' : 'items'}</span>
       </span>
     </Link>
   );
